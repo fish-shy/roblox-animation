@@ -66,16 +66,31 @@ def plant(c, s, w=1.):
 def free(c, s, hip, knee=0., ankle=0., out=0.):
     """hip + = thigh swings forward, knee + = bends (0-110), ankle + = toes up"""
     plant(c, s, 0.); c.rot("thigh." + s, -hip, 0, out); c.rot("shin." + s, max(0., min(115., knee))); c.rot("foot." + s, -ankle)
-def rest_on_floor(c, floor=0., tries=4):
-    """raise or lower the hips until the lowest point of the body touches the floor (kneeling, sitting on the ground, landing). Call last"""
+def rest_on_floor(c, floor=0., tries=4, only_up=False):
+    """raise or lower the hips until the lowest point of the body touches the floor (kneeling, sitting on the ground, landing). only_up: just never go through the floor (falling). Call last"""
     M = c.A.matrix_world; b = c.pb["hips"]; r = c.rest["hips"].to_3x3()
     for _ in range(tries):
         bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); z = 9.
         for o in c.objs:
             if o.type == "MESH" and not o.hide_render: e = o.evaluated_get(dg); m = e.matrix_world; z = min([z] + [(m @ v.co).z for v in e.data.vertices])
-        if abs(z - floor) < .001: break
+        if abs(z - floor) < .001 or only_up and z >= floor: break
         c.move("hips", r @ b.location + V((0, 0, floor - z)))
     bpy.context.view_layer.update(); return z - floor
 def bend(c, s):
     """the knee's angle now, in degrees"""
     a, b = c.pb["thigh." + s], c.pb["shin." + s]; return math.degrees((a.tail - a.head).angle(b.tail - b.head))
+def ankles(c, soft=.05):
+    """boots that were fixed to the shin (Wren): everything below the ankle joint follows the foot, so the sole stays flat when the knee bends. Load time only"""
+    n = 0
+    for o in c.objs:
+        if o.type != "MESH": continue
+        M = c.A.matrix_world.inverted() @ o.matrix_world
+        for s in "RL":
+            g = o.vertex_groups.get("shin." + s)
+            if not g: continue
+            z0 = c.rest["foot." + s].translation.z; f = o.vertex_groups.get("foot." + s) or o.vertex_groups.new(name="foot." + s)
+            for v in o.data.vertices:
+                w = next((q.weight for q in v.groups if q.group == g.index), 0)
+                u = max(0., min(1., (z0 + soft * c.k - (M @ v.co).z) / (soft * c.k)))
+                if w and u: u = u * u * (3 - 2 * u); g.add([v.index], w * (1 - u), "REPLACE"); f.add([v.index], w * u, "ADD"); n += 1
+    return n

@@ -1,12 +1,12 @@
 ---
 name: roblox-animation
-description: The user's quality bar and recipe for Blender-animated shorts and long-form, taken from the two they like best, the red-string long-form ("Who Is Pulling My String?") and Big Scared (kaiju vs giant hero). Use it when the user types /roblox-animation. Covers moving the model by the hinges of its skeleton, light, sets, cameras, acting, walking, talking, fights, hit-stop, destruction, clipping checks and render settings, with ready code. Read it BEFORE animating, staging, lighting or rendering any Blender shot for the Roblox shorts or long-form videos, when planning a new short or film, when fixing a shot, and whenever the user says animation looks bad, stiff, flat, empty, cheap or floaty, clips, or asks for "quality", "like the long form" or "like Big Scared".
+description: The user's quality bar and recipe for Blender-animated shorts and long-form, taken from the two they like best, the red-string long-form ("Who Is Pulling My String?") and Big Scared (kaiju vs giant hero). Use it when the user types /roblox-animation. Covers moving the model by the hinges of its skeleton, light, sets, cameras, acting, walking, talking, people touching people and objects (punch, block, catch, throw, carry, hand over, help up, high five, fist bump), loose hair physics, fights, hit-stop, destruction, clipping checks and render settings, with ready code. Read it BEFORE animating, staging, lighting or rendering any Blender shot for the Roblox shorts or long-form videos, when planning a new short or film, when fixing a shot, and whenever the user says animation looks bad, stiff, flat, empty, cheap or floaty, clips, or asks for "quality", "like the long form" or "like Big Scared".
 ---
 
 # Roblox animation, film quality
 
 Asked for on 2026-12-24: "I want the quality like the long form and Big Scared." Look at the bar first, every time:
-- `references/hinges.jpg`: how the model moves, hinge by hinge, then a punch and a jump. Bones on the long-form cast: `hips`, `chest` (waist), `head` (neck), `arm.R/L` (shoulder), `fore.R/L` (elbow), `hand.R/L` (wrist), `thigh.R/L` (leg), `shin.R/L` (knee), `foot.R/L` (ankle). Boom and Dad only get knees and ankles from `knees.add(c)`: always call it, the user asked for knees.
+- `references/hinges.jpg`: how the model moves, hinge by hinge, then a punch and a jump. Bones on the long-form cast: `hips`, `chest` (waist), `head` (neck), `arm.R/L` (shoulder), `fore.R/L` (elbow), `hand.R/L` (wrist), `thigh.R/L` (leg), `shin.R/L` (knee), `foot.R/L` (ankle). Boom and Dad only get knees and ankles from `knees.add(c)`: always call it, the user asked for knees. Wren needs `knees.ankles(c)` as well, or her boots tilt into the ground.
 - `references/bar_longform.jpg` (30 shots), `references/bar_big_scared.jpg` (27 frames), `references/bar_motion_strips.jpg` (frame by frame).
 
 After making a sheet of your own shots, put it beside these. If yours looks emptier, flatter or stiffer, it is not done.
@@ -21,6 +21,7 @@ After making a sheet of your own shots, put it beside these. If yours looks empt
 |---|---|---|---|
 | Talking, feelings, walking, wonder, horror mood | long-form | EEVEE, 24 fps, ~1 s a frame | `references/acting.md` |
 | Fight, giants, monsters, destruction, night city | Big Scared | Cycles GPU, 30 fps, 12-35 s a frame | `references/action.md` |
+| Touching, holding, throwing, fist fights, long hair | `demo/fight.mp4` | Cycles, 24 fps | `references/interacting.md` |
 | Light, sets, cameras, for both | both | | `references/look.md` |
 
 ## What makes these two look good
@@ -56,7 +57,9 @@ python -I $S/frame_check.py <frames folder or video.mp4>
 ## The code
 `scripts/motion.py` (run it alone for a self-test): `keys` curves, `act` three-beat action, `hit` wobble, `hitstop`, `pop`, `idle`, `blinking`, `walk` (driven by distance: feet cannot slide), `mouth_open` / `word_at` from recorded words, `cam` (move + drift + shake + focus), `in_frame`.
 `scripts/hinge_render.py` + `scripts/hinge_sheet.py`: draw the skeleton, hinges and turn angles over any list of poses. Use it to check a pose or to show the user how a move works.
-`scripts/knees.py`: `add` (knees for Boom and Dad, nothing saved over), `plant`, `free`, `rest_on_floor`, `bend`.
+`scripts/knees.py`: `add` (knees for Boom and Dad, nothing saved over), `ankles` (Wren), `plant`, `free`, `rest_on_floor`, `bend`.
+`scripts/interact.py`: `reach`, `strike`, `press`, `meet`, `follow`, `two_hands`, `toss`, `blend`, `look_at`, `Steps` (feet that step, never slide), `fit` (how far apart to stand), `contact`, `seen_gap` (the gap a viewer sees between two hands). Read `references/interacting.md` first.
+`scripts/hair.py`: `Tails`, swinging pigtails, ribbons and long locks that cannot go through anyone.
 `scripts/look.py`: `grade`, `rig` (night_city, night_room, morning, horror, forest), `suns`, `sky`, `face_fill`, `wet`, `final_eevee`, `final_cycles`.
 ```python
 import sys; sys.path.insert(0, r"C:\Users\ASUS\.claude\skills\roblox-animation\scripts")
