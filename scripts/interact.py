@@ -95,8 +95,10 @@ def fit(miss, near, far, ok=.004, n=9):
         else: far = m
     return near
 def meet(a, sa, b, sb, point, axis, wa=1., wb=1.):
-    """two hands flat against each other at `point`: high five, handshake, fist bump, a caught fist, holding hands. axis points from a to b. Returns both misses"""
-    n = V(axis).normalized(); return reach(a, sa, point, -n, wa), reach(b, sb, point, n, wb)
+    """two hands flat against each other at `point`: high five, handshake, fist bump, holding hands. axis points from a to b. Returns both misses. Check the result with seen_gap"""
+    n = V(axis).normalized(); q = V(point); ma = 0.
+    for _ in range(4): ma = reach(a, sa, q, None, 1., tries=3); q = V(point) - n * (skin(a, sa, n) - .001)
+    ma = reach(a, sa, q, None, wa); return ma, follow(b, sb, a, sa, n, wb)
 def follow(c, s, lead, ls, axis, w=1.):
     """c's hand stays on the outside of lead's hand (already posed), on the side axis points to: being pulled up, led, held back"""
     n = V(axis).normalized(); m = palm(lead, ls); q = m + n * .15; far = 0.

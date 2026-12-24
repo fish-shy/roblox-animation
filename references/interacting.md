@@ -1,6 +1,6 @@
 # People touching people and things (and loose hair)
 
-Model to look at: `demo/fight.mp4` (14 s: blocks, duck, body blow, crate lifted, thrown, caught and thrown aside, a spin, a caught fist, a knockout, help-up, fist bump). Its code is `examples/fight/`. Code used: `scripts/interact.py`, `scripts/hair.py`, `scripts/knees.py`.
+Model to look at: `demo/fight.mp4` (14 s: blocks, duck, body blow, crate lifted, thrown, caught and thrown aside, a spin, a caught fist, a knockout, help-up, fist bump). Its code is `examples/fight/`; the smallest working example is `examples/high_five.py`. Code used: `scripts/interact.py`, `scripts/hair.py`, `scripts/knees.py`.
 
 ## The idea
 Never type in a hand position and hope. Solve every contact on the real meshes, then measure it. `reach` tells how far a hand missed: over 1 cm means it cannot get there, so **move the body** (step in, lean, turn the shoulder forward). Never stretch the arm or leave the gap.
