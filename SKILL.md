@@ -6,7 +6,7 @@ description: The user's quality bar and recipe for Blender-animated shorts and l
 # Roblox animation, film quality
 
 Asked for on 2026-12-24: "I want the quality like the long form and Big Scared." Look at the bar first, every time:
-- `references/hinges.jpg`: how the model moves, hinge by hinge, and a punch in five poses.
+- `references/hinges.jpg`: how the model moves, hinge by hinge, and a punch in five poses. Bones on the long-form cast: `hips`, `chest` (waist), `head` (neck), `arm.R/L` (shoulder), `fore.R/L` (elbow), `hand.R/L` (wrist), `thigh.R/L` (leg, no knees).
 - `references/bar_longform.jpg` (30 shots), `references/bar_big_scared.jpg` (27 frames), `references/bar_motion_strips.jpg` (frame by frame).
 
 After making a sheet of your own shots, put it beside these. If yours looks emptier, flatter or stiffer, it is not done.
