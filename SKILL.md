@@ -6,7 +6,7 @@ description: The user's quality bar and recipe for Blender-animated shorts and l
 # Roblox animation, film quality
 
 Asked for on 2026-12-24: "I want the quality like the long form and Big Scared." Look at the bar first, every time:
-- `references/hinges.jpg`: how the model moves, hinge by hinge, and a punch in five poses. Bones on the long-form cast: `hips`, `chest` (waist), `head` (neck), `arm.R/L` (shoulder), `fore.R/L` (elbow), `hand.R/L` (wrist), `thigh.R/L` (leg, no knees).
+- `references/hinges.jpg`: how the model moves, hinge by hinge, then a punch and a jump. Bones on the long-form cast: `hips`, `chest` (waist), `head` (neck), `arm.R/L` (shoulder), `fore.R/L` (elbow), `hand.R/L` (wrist), `thigh.R/L` (leg), `shin.R/L` (knee), `foot.R/L` (ankle). Boom and Dad only get knees and ankles from `knees.add(c)`: always call it, the user asked for knees.
 - `references/bar_longform.jpg` (30 shots), `references/bar_big_scared.jpg` (27 frames), `references/bar_motion_strips.jpg` (frame by frame).
 
 After making a sheet of your own shots, put it beside these. If yours looks emptier, flatter or stiffer, it is not done.
@@ -56,10 +56,14 @@ python -I $S/frame_check.py <frames folder or video.mp4>
 ## The code
 `scripts/motion.py` (run it alone for a self-test): `keys` curves, `act` three-beat action, `hit` wobble, `hitstop`, `pop`, `idle`, `blinking`, `walk` (driven by distance: feet cannot slide), `mouth_open` / `word_at` from recorded words, `cam` (move + drift + shake + focus), `in_frame`.
 `scripts/hinge_render.py` + `scripts/hinge_sheet.py`: draw the skeleton, hinges and turn angles over any list of poses. Use it to check a pose or to show the user how a move works.
+`scripts/knees.py`: `add` (knees for Boom and Dad, nothing saved over), `plant`, `free`, `rest_on_floor`, `bend`.
 `scripts/look.py`: `grade`, `rig` (night_city, night_room, morning, horror, forest), `suns`, `sky`, `face_fill`, `wet`, `final_eevee`, `final_cycles`.
 ```python
 import sys; sys.path.insert(0, r"C:\Users\ASUS\.claude\skills\roblox-animation\scripts")
 import motion as M, look, touch_check
+# the cast, with knees:
+sys.path.insert(0, r"C:\Users\ASUS\RobloxShorts\story_string\anim"); import lib, knees
+C = lib.load(("Boom",)); lib.tidy(); boom = knees.add(C["Boom"])
 ```
 The originals under `C:\Users\ASUS\RobloxShorts` (copy from them, never change them for a new video):
 | Need | File |
