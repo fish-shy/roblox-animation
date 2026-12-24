@@ -17,7 +17,8 @@ Never type in a hand position and hope. Solve every contact on the real meshes, 
 | High five, fist bump, handshake | `meet(a, "R", b, "R", point, axis)` | both arrive on the same frame |
 | Caught fist, helped up, led by the hand | leader: `reach`; other: `follow(c, s, leader, ls, axis)` | one leads, one follows. Two hands sent to the same point drift 3 cm apart. `follow` measures to the leader's real surface every frame, because a held fist rolls |
 | Box in both hands | `two_hands(c, M, width)` | the BOX leads. Fix its matrix to the CHEST bone, about .41 m in front, not to the feet: leaning then cannot pull it out of reach |
-| Cup, phone, stick | `off = grab(c, s, M)` once, then `in_hand(c, s, off)` | |
+| Cup, phone, small thing in one hand | `off = grab(c, s, M)` once, then `in_hand(c, s, off)` | only things that may turn with the hand |
+| Gun, sword, torch, camera, anything that must POINT somewhere | `hold(c, thing, "ready" / "aim" / "low", target)` | the thing leads, both hands follow. Never fix it to the hand: see `references/body.md` |
 | Pick up, put down, hand over | `blend(A, B, u)` between the two matrices | both hold it for 3-6 frames; the giver lets go last |
 | Throw and catch | `toss(p0, p1, t0, t1, t)` | read p0 and p1 from the posed bodies at those times, then it leaves and lands exactly in the hands |
 | Drop | `drop(z0, z1, t0, t)` | |
@@ -53,6 +54,7 @@ T = hair.Tails(wren, [["Wren_twin-1"], ["Wren_twin1"], ["Wren_tieEnd-1_0"], ["Wr
 T.settle([enemy])                      # first frame and after every cut in time
 T.step(1 / 24, [enemy]); T.apply()     # every frame, in order, after the bodies
 ```
+- Long hair worn down is something else: `hair.Down`, in `references/body.md`.
 - It needs every frame in order. For parallel renders: collect `T.poses(...)` in parts, run the hair once over them, save `T.state()` per frame, then `T.load(state); T.apply()`.
 - Pose files must be newer than the choreography. Refuse old ones: stale parts mix two versions and look like hair popping.
 - Softer or stiffer: `stiff` .10 loose, .16 normal, .3 tight. `wind=(x, y, 0)` for a breeze.

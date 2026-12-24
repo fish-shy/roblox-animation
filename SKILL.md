@@ -1,6 +1,6 @@
 ---
 name: roblox-animation
-description: The user's quality bar and recipe for Blender-animated shorts and long-form, taken from the two they like best, the red-string long-form ("Who Is Pulling My String?") and Big Scared (kaiju vs giant hero). Use it when the user types /roblox-animation. Covers moving the model by the hinges of its skeleton, light, sets, cameras, acting, walking, talking, people touching people and objects (punch, block, catch, throw, carry, hand over, help up, high five, fist bump), loose hair physics, fights, hit-stop, destruction, clipping checks and render settings, with ready code. Read it BEFORE animating, staging, lighting or rendering any Blender shot for the Roblox shorts or long-form videos, when planning a new short or film, when fixing a shot, and whenever the user says animation looks bad, stiff, flat, empty, cheap or floaty, clips, or asks for "quality", "like the long form" or "like Big Scared".
+description: The user's quality bar and recipe for Blender-animated shorts and long-form, taken from the two they like best, the red-string long-form ("Who Is Pulling My String?") and Big Scared (kaiju vs giant hero). Use it when the user types /roblox-animation. Covers moving the model by the hinges of its skeleton, light, sets, cameras, acting, walking, talking, people touching people and objects (punch, block, catch, throw, carry, hand over, help up, high five, fist bump), running while holding or aiming something, a bendy back, shoulders, wrists and toes, swinging coats, motion blur, loose hair and long hair worn down, fights, hit-stop, destruction, clipping checks and render settings, with ready code. Read it BEFORE animating, staging, lighting or rendering any Blender shot for the Roblox shorts or long-form videos, when planning a new short or film, when fixing a shot, and whenever the user says animation looks bad, stiff, flat, empty, cheap or floaty, clips, or asks for "quality", "like the long form" or "like Big Scared".
 ---
 
 # Roblox animation, film quality
@@ -22,6 +22,7 @@ After making a sheet of your own shots, put it beside these. If yours looks empt
 | Talking, feelings, walking, wonder, horror mood | long-form | EEVEE, 24 fps, ~1 s a frame | `references/acting.md` |
 | Fight, giants, monsters, destruction, night city | Big Scared | Cycles GPU, 30 fps, 12-35 s a frame | `references/action.md` |
 | Touching, holding, throwing, fist fights, long hair | `demo/fight.mp4` | Cycles, 24 fps | `references/interacting.md` |
+| Running, carrying or aiming something, long hair down, any full-body action | `demo/run.mp4` | Cycles, 24 fps | `references/body.md` |
 | Light, sets, cameras, for both | both | | `references/look.md` |
 
 ## What makes these two look good
@@ -33,6 +34,8 @@ After making a sheet of your own shots, put it beside these. If yours looks empt
 6. **Acting hangs on the words.** Gestures, looks and cuts are timed from the recorded words, not from typed-in seconds.
 7. **Actions have weight.** Pull back, strike in 2-5 frames, freeze on contact, overshoot, settle. The victim, camera, light, dust and debris all answer on the contact frame.
 8. **Clipping is measured, not eyeballed.** Contact sheets miss it.
+9. **The whole body takes part.** Back curls, shoulders push, wrists lie flat, heels lift, coats swing late. `body.add(c)` for every character, every time (`references/body.md`).
+10. **What is held points where the character looks**, also in the middle of a run. The thing leads, the hands follow.
 
 ## Work order
 1. **Plan shots from the voice.** For each: what changes, who feels what, the one bright thing, the lens, the depth layers. If a shot has no change, cut it.
@@ -59,14 +62,16 @@ python -I $S/frame_check.py <frames folder or video.mp4>
 `scripts/hinge_render.py` + `scripts/hinge_sheet.py`: draw the skeleton, hinges and turn angles over any list of poses. Use it to check a pose or to show the user how a move works.
 `scripts/knees.py`: `add` (knees for Boom and Dad, nothing saved over), `ankles` (Wren), `plant`, `free`, `rest_on_floor`, `bend`.
 `scripts/interact.py`: `reach`, `strike`, `press`, `meet`, `follow`, `two_hands`, `toss`, `blend`, `look_at`, `Steps` (feet that step, never slide), `fit` (how far apart to stand), `contact`, `seen_gap` (the gap a viewer sees between two hands). Read `references/interacting.md` first.
-`scripts/hair.py`: `Tails`, swinging pigtails, ribbons and long locks that cannot go through anyone.
+`scripts/hair.py`: `Tails` (pigtails, ribbons) and `Down` (long hair worn down, stiff by default). Neither goes through anyone.
+`scripts/body.py`: `add` (bendy back, shoulders, wrists, toes), `curl`, `shoulder`, `wrist`, `flat`, `roll`, `squash`, `Loose` (coats, short hair, free hands), `light` (fast posing). `motion.go` = a whole running body. `interact.hold` / `points_at` = guns, torches, swords.
+`scripts/pop_check.py` finds joints that snap. `scripts/white_box.py` a plain white studio for tests. `scripts/clean.py` takes noise out of finished frames.
 `scripts/look.py`: `grade`, `rig` (night_city, night_room, morning, horror, forest), `suns`, `sky`, `face_fill`, `wet`, `final_eevee`, `final_cycles`.
 ```python
 import sys; sys.path.insert(0, r"C:\Users\ASUS\.claude\skills\roblox-animation\scripts")
 import motion as M, look, touch_check
 # the cast, with knees:
 sys.path.insert(0, r"C:\Users\ASUS\RobloxShorts\story_string\anim"); import lib, knees
-C = lib.load(("Boom",)); lib.tidy(); boom = knees.add(C["Boom"])
+C = lib.load(("Boom",)); lib.tidy(); boom = knees.add(C["Boom"]); import body as BD; BD.add(boom)
 ```
 The originals under `C:\Users\ASUS\RobloxShorts` (copy from them, never change them for a new video):
 | Need | File |
@@ -87,6 +92,8 @@ The originals under `C:\Users\ASUS\RobloxShorts` (copy from them, never change t
 - A slow approach before the hook. The hit lands within half a second and is over about 1 s later.
 - Silent, empty stretches. Someone speaks, or something happens.
 - Shots zoomed in too far; wavy "uwu" worried mouths (use a real frown); half-shut sad eyes that look bored; curled claw hands.
+- A gun or tool that points the wrong way while running (it was stuck to the hand).
+- Long hair that flies about "like crazy". Stiff, and quiet soon after a stop.
 - Stiff monsters. Read `blender-creature-animation` too for any creature.
 - 720p finals. Finals are 1080p.
 

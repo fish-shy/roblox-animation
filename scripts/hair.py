@@ -27,6 +27,9 @@ def where(c): A = c.A.matrix_world; return {(c.A.name, b): (npm(A @ c.pb[b].matr
 def outside(p, M, h):
     """signed distance of points to one block, and the way out"""
     R, t = M[:3, :3], M[:3, 3]; d = (p - t) @ R @ DIRS.T - h; i = d.argmax(1); return d[np.arange(len(p)), i], DIRS[i] @ R.T
+def way_out(p, M, h, e, pad):
+    """how far each point must go along its own direction e to be pad outside the block (0 when it is outside already)"""
+    N = DIRS @ M[:3, :3].T; d = (p - M[:3, 3]) @ N.T - h - pad; ne = e @ N.T; t = np.where(ne > .05, -d / np.maximum(ne, .05), 9.).min(1); return np.where(d.max(1) < 0, t, 0.)
 def rot_between(a, b):
     v = np.cross(a, b); c = float(a @ b)
     if c < -.9999: return np.eye(3)
@@ -77,3 +80,62 @@ class Tails:
             Q = np.array(Q)
             for o, W in zip(l["obs"], l["W"]):
                 d = np.linalg.norm(W[:, None] - C[None], axis=2); w = np.exp(-(d / (l["len"].mean() * .75)) ** 2 + (d.min(1)[:, None] / (l["len"].mean() * .75)) ** 2); w /= w.sum(1)[:, None]; X = (w[:, :, None] * (p[None] + np.einsum("mij,vmj->vmi", Q, W[:, None] - C[None]))).sum(1); o.data.vertices.foreach_set("co", X.ravel().astype(np.float32)); o.data.update()
+# ---------------------------------------------------------------- long hair worn down
+def yaw_of(M): f = M[:3, :3] @ np.array((0, -1., 0)); return math.atan2(f[0], -f[1])
+def near(a, b): return b + (a - b + math.pi) % (2 * math.pi) - math.pi
+class Down:
+    """long loose hair in ONE mesh, falling over back and shoulders. The top is fixed to the head; from the ears down it hangs straight down whatever the head does, trails behind when she runs, swings on and settles when she stops, and wraps round late when she turns.
+      h = Down(c, ["WrenDown_hair"])     on the standing pose, before the first frame. Then as Tails: h.settle(), h.step(1/24) every frame in order, h.state(), h.load(state), h.apply()
+    It is a few springs round the head, and every part of the hair is BENT along a smooth curve by the nearest ones. Do not simulate long hair as chains of points: they catch on the shoulders, the ends crumple and the thin front locks tear into wires.
+    STIFF by default, on purpose: soft hair that keeps flying about looks wild and draws the eye away from the acting (the user turned that down).
+    swing = stiffness, swings per second. damp = how soon it is quiet (1 = no swinging back). air = how far it trails when running. most = furthest the ends move, as part of the length. late = most degrees the ends lag in a turn"""
+    def __init__(s, c, names, strands=9, swing=2.3, damp=.62, air=4., top=.17, bone="head", most=.22, late=20):
+        s.c, s.hz, s.dm, s.air, s.b, s.most, s.late = c, swing, damp, air, bone, most, math.radians(late); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); s.hp = np.append(np.array(c.rest[bone].translation), 1.); H = npm(c.A.matrix_world @ c.pb[bone].matrix @ c.rest[bone].inverted()); hp = (H @ s.hp)[:3]; Hi = np.linalg.inv(H); body = where(c); s.obs = [o for o in c.objs if o.type == "MESH" and any(o.name.startswith(q) for q in names)]; W = []
+        for o in s.obs: e = o.evaluated_get(dg); W.append(np.array([(e.matrix_world @ v.co)[:] for v in e.data.vertices]))
+        A = np.concatenate(W); s.hinge = hp + np.array((0, 0, .10 * c.k)); z0 = hp[2] + top * c.k; s.len = z0 - np.percentile(A[:, 2], 1); s.yaw0 = yaw_of(H); s.ang = np.arange(strands) / strands * 2 * math.pi; s.out = np.c_[np.sin(s.ang), -np.cos(s.ang), 0 * s.ang]      # 0 = in front of the face
+        s.W, s.loc, s.u, s.s, s.w, s.gap = W, [], [], [], [], []; mid = np.median(A[A[:, 2] > z0], axis=0)
+        for w in W:
+            s.loc.append((Hi @ np.c_[w, np.ones(len(w))].T).T[:, :3]); d = np.clip((z0 - w[:, 2]) / s.len, 0, 1); s.s.append(d); u = np.clip(d / .38, 0, 1); s.u.append(u * u * (3 - 2 * u)); a = np.arctan2(w[:, 0] - mid[0], -(w[:, 1] - mid[1])); q = np.exp(-(((a[:, None] - s.ang[None] + math.pi) % (2 * math.pi) - math.pi) / (2 * math.pi / strands * .75)) ** 2); s.w.append(q / q.sum(1)[:, None]); s.gap.append({k: np.minimum(outside(w, *z)[0], .008 * c.k) for k, z in body.items()})
+        for o in s.obs: [o.modifiers.remove(x) for x in list(o.modifiers)]; o.animation_data_clear(); o.parent = None; o.constraints.clear(); o.matrix_world = Matrix(); o.shape_key_clear() if o.data.shape_keys else None
+        from mathutils.kdtree import KDTree; s.nb = []
+        for w in W:                                                 # who lies next to whom, so a push spreads softly over the hair
+            kd = KDTree(len(w)); [kd.insert(q, i) for i, q in enumerate(w)]; kd.balance(); rd = np.random.default_rng(1); I_ = np.zeros((len(w), 24), int)
+            for i, q in enumerate(w): r = [j for _, j, _ in kd.find_range(q, .13 * c.k)]; I_[i] = rd.choice(r, 24, replace=len(r) < 24)
+            s.nb.append(I_)
+        s.p = s.v = s.last = None; s.tw = [0., 0.]; s.L = [dict(p=np.zeros((strands + 1, 3)))]
+    def pose(s):
+        A = s.c.A.matrix_world; return npm(A @ s.c.pb[s.b].matrix @ s.c.rest[s.b].inverted()), npm(A @ s.c.pb["chest"].matrix @ s.c.rest["chest"].inverted())
+    def poses(s, others=()): return s.pose()
+    def _roots(s, H, y): R = np.array(((math.cos(y), -math.sin(y), 0), (math.sin(y), math.cos(y), 0), (0, 0, 1.))); return (H @ s.hp)[:3] + np.array((0, 0, .10 * s.c.k)), R
+    def settle(s, *a, t=2., pose=None, **k):
+        s.last = None
+        for _ in range(int(t * 24)): s.step(pose=pose)
+    def step(s, dt=1 / 24, others=(), sub=8, wind=(0, 0, 0), pose=None):
+        now = pose or s.pose(); last = s.last or now; h = dt / sub; w = 2 * math.pi * s.hz; Y = []
+        for H, C in (last, now): yc, yh = yaw_of(C), yaw_of(H); Y.append(yc + (near(yh, yc) - yc) * .55)          # the ends lie on the back: they follow the shoulders more than the face
+        if s.last is None: s.tw = [Y[1], 0.]
+        s.tw[0] = near(s.tw[0], Y[0]); Y[1] = near(Y[1], Y[0]); G = []
+        for (H, C), y in zip((last, now), Y): o, R = s._roots(H, y); G.append(o + (R @ (s.out * .16 * s.c.k).T).T - np.array((0, 0, s.len)))
+        if s.last is None: s.p, s.v = G[1].copy(), np.zeros_like(G[1])
+        for j in range(1, sub + 1):
+            f = j / sub; g = G[0] + (G[1] - G[0]) * f; y = Y[0] + (Y[1] - Y[0]) * f; a = w * w * (g - s.p) - 2 * s.dm * w * (s.v - (G[1] - G[0]) / dt * .25) - s.air * (s.v - np.array(wind, float)); a[:, 2] += 2.2 * w * w * (g - s.p)[:, 2]; s.v = s.v + a * h; s.p = s.p + s.v * h
+            s.tw[1] += ((w * 1.5) ** 2 * (y - s.tw[0]) - 2 * .45 * w * 1.5 * s.tw[1]) * h; s.tw[0] += s.tw[1] * h; far = s.tw[0] - y
+            if abs(far) > s.late: s.tw[0] = y + math.copysign(s.late, far); s.tw[1] *= .7
+        d = s.p - G[1]; o, R = s._roots(now[0], s.tw[0]); ou = (R @ s.out.T).T; most = s.most * s.len; q = np.linalg.norm(d, axis=1)[:, None] + 1e-9; d = d / q * most * np.tanh(q / most)
+        inn = (d * ou).sum(1)[:, None]; d = d - ou * np.minimum(inn + .02 * s.c.k, 0) * .85; d = .6 * d + .2 * np.roll(d, 1, 0) + .2 * np.roll(d, -1, 0)      # hardly inwards: there is a neck and a back. And neighbours go together
+        s.L[0]["p"] = np.concatenate([d, [[s.tw[0], 0, 0]]]); s.last = now
+    def state(s): return [s.L[0]["p"].copy()]
+    def load(s, st): s.L[0]["p"] = np.array(st[0])
+    def apply(s):
+        H, C = s.pose(); st = s.L[0]["p"]; d, y = st[:-1], st[-1, 0]; o_, R = s._roots(H, y - s.yaw0); body = where(s.c)
+        for o, w, l, u, z, k, gap, nb in zip(s.obs, s.W, s.loc, s.u, s.s, s.w, s.gap, s.nb):
+            a = (H[:3, :3] @ l.T).T + H[:3, 3]; b = (R @ (w - s.hinge).T).T + o_; e = k @ d; m = z[:, None] ** 1.45; b = b + e * m; b[:, 2] += np.minimum((e[:, :2] ** 2).sum(1) * z ** 1.9 / (2 * s.len) * 1.25, s.len * .5); X = a + (b - a) * u[:, None]
+            e = X - o_; e[:, 2] = 0; e /= np.linalg.norm(e, axis=1)[:, None] + 1e-9; back = np.clip(-(e @ (R @ np.array((0, -1., 0)))) * 3 + .6, 0, 1); go = np.zeros(len(X))
+            for q, (M, h) in body.items():                              # an elbow swings back into the hair: the hair goes OVER it, outwards, never round the inside
+                if q[1][:4] in ("arm.", "fore", "hand"): go = np.maximum(go, np.minimum(way_out(X, M, h, e, .045 * s.c.k), .30 * s.c.k))
+            for _ in range(5): go = np.maximum(go, go[nb].mean(1) * 1.12)          # a soft slope round the elbow, not a rock
+            for _ in range(2): go = .4 * go + .6 * go[nb].mean(1)
+            X = X + e * (go * back * np.minimum(1, u * 2))[:, None]
+            for q, (M, h) in body.items():
+                if q in gap: t, n = outside(X, M, h); X = X + n * np.clip(gap[q] - t, 0, .20 * s.c.k)[:, None] * np.minimum(1, u * 2)[:, None]
+            o.data.vertices.foreach_set("co", X.ravel().astype(np.float32)); o.data.update()

@@ -18,6 +18,7 @@ import numpy as np
 dustm = bpy.data.materials.new("dust"); dustm.use_nodes = True; nt = dustm.node_tree; nt.nodes.clear(); oi, tr, df, mx, lw, mu, ou = (nt.nodes.new("ShaderNode" + k) for k in ("ObjectInfo", "BsdfTransparent", "BsdfDiffuse", "MixShader", "LayerWeight", "Math", "OutputMaterial")); df.inputs[0].default_value = (.55, .5, .6, 1); lw.inputs[0].default_value = .35; mu.operation = "MULTIPLY"; iv = nt.nodes.new("ShaderNodeMath"); iv.operation = "SUBTRACT"; iv.inputs[0].default_value = 1; nt.links.new(lw.outputs["Facing"], iv.inputs[1]); nt.links.new(iv.outputs[0], mu.inputs[0]); nt.links.new(oi.outputs["Alpha"], mu.inputs[1]); nt.links.new(mu.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(df.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], ou.inputs[0])
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=(0, 0, -50)); pu = bpy.context.object; pu.data.materials.append(dustm); pu.data.shade_smooth(); PUFF = [pu] + [pu.copy() for _ in range(35)]; [sc.collection.objects.link(p) for p in PUFF[1:]]
 for i, p in enumerate(PUFF): p.name = "Puff%d" % i; p.visible_shadow = False
+LS = None; LOOSE = {}
 BURST = [(2.12, "S", 8), (2.45, "S", 5), (4.0, "B", 8), (4.93, "C", 9), (6.25, "B", 8), (6.98, "B", 9), (7.92, "B", 7), (8.56, "S", 14), (8.8, "S", 9)]
 def dust(r):
     n = 0
@@ -52,8 +53,8 @@ SHOTS = [
  (1.96, 2.78, ((.45, .62, .60), (-.02, Y0, 1.05)), ((.85, .60, .66), (.40, Y0, 1.02)), 29, 4),
  (2.78, 4.22, ((-1.95, 1.30, 1.55), (1.3, 3.35, .95)), ((-1.70, 1.10, 1.42), (.9, 3.2, .98)), 25, 5.6),
  (4.22, TW, ((.10, -.95, .52), (.35, Y0, 1.12)), ((-.05, -.55, .55), (.15, Y0, 1.08)), 23, 8),
- (TW, TW + 1.42, ((.10, .10, .72), (-1.15, Y0 - .15, .98)), ((.12, .55, .74), (-.80, Y0, .98)), 27, 5.6),
- (6.72, 7.56, ((-.30, 1.00, 1.05), (-.22, Y0, 1.10)), ((-.26, 1.28, 1.07), (-.24, Y0, 1.10)), 33, 2.8),
+ (TW, TW + INS, ((.10, .10, .72), (-1.15, Y0 - .15, .98)), ((.12, .55, .74), (-.80, Y0, .98)), 27, 5.6),
+ (TW + INS, 7.56, ((-.30, 1.00, 1.05), (-.22, Y0, 1.10)), ((-.26, 1.28, 1.07), (-.24, Y0, 1.10)), 33, 2.8),
  (7.56, 8.72, ((-.55, .25, .62), (-.20, Y0, 1.02)), ((.50, .05, .62), (1.05, Y0 - .1, .80)), 26, 5.6),
  (8.72, 10.02, ((3.40, .45, .62), (.70, 2.95, .80)), ((3.20, .30, .76), (.90, 2.9, .84)), 26, 5.6),
  (10.02, 11.38, ((2.30, .42, .92), (1.16, Y0 - .20, .80)), ((2.10, .30, 1.00), (1.12, Y0 - .20, .94)), 31, 5.6),
@@ -66,19 +67,33 @@ def camera(t, r):
     for o, l in zip(RIG, RG): o.location = l + mid
     film.FILL.data.energy = 3 if a[5] < 4.5 else 5; film.FILL.location = p + cam.rotation_quaternion @ V((-.7, .6, 0)); film.FILL.rotation_mode = "QUATERNION"; film.FILL.rotation_quaternion = cam.rotation_quaternion; return a
 HF = os.path.join(HERE, "hair.npz"); HAIR = dict(np.load(HF)) if os.path.exists(HF) else {}
-def hair(f):
-    if str(f) in HAIR: q = HAIR[str(f)]; k = 0; st = []; [st.append(q[a:a + len(l["p"])]) for a, l in zip(np.cumsum([0] + [len(l["p"]) for l in TAILS.L]), TAILS.L)]; TAILS.load(st)
+def hair(x):
+    f = int(math.floor(x)); u = x - f
+    if str(f) in HAIR: q = HAIR[str(f)]; q = q + (HAIR[str(f + 1)] - q) * u if u and str(f + 1) in HAIR else q; k = 0; st = []; [st.append(q[a:a + len(l["p"])]) for a, l in zip(np.cumsum([0] + [len(l["p"]) for l in TAILS.L]), TAILS.L)]; TAILS.load(st)
     else: TAILS.settle(t=.5)
     TAILS.apply()
 F0 = next(f for f in range(N) if act_time(f / FPS) >= TW)
+LFN = os.path.join(HERE, "loose.json"); LOOSE = {int(k): v for k, v in json.load(open(LFN)).items()} if os.path.exists(LFN) else {}
+def swing(x):
+    """coats, short hair and free hands as the springs left them, also between two frames"""
+    a = min(N - 1, max(0, int(math.floor(x)))); b = min(N - 1, a + 1); u = x - a
+    for n, c in WHO.items():
+        p, q = LOOSE.get(a, {}).get(n), LOOSE.get(b, {}).get(n)
+        if p: q = q if q and act_time(b / FPS) < TW or q and act_time(a / FPS) >= TW else p; BD.Loose.apply(c, {k: [i + (j - i) * u for i, j in zip(p[k], q[k])] for k in p}, hair=None if n == "Wren" else 1.)
+    I.upd()
 def collect(a, b):
-    import pickle; out = {}; [frame(act_time(max(0, max(a, F0) - k) / FPS)) for k in (3, 2, 1)]
-    for f in range(max(a, F0), min(b, N)): frame(act_time(f / FPS)); out[f] = TAILS.poses([S, BOOM])
+    import pickle; out = {}; [frame(act_time(max(0, a - k) / FPS)) for k in (3, 2, 1)]
+    for f in range(a, min(b, N)): T_ = act_time(f / FPS); frame(T_); out[f] = (TAILS.poses([S, BOOM]) if T_ >= TW else None, {n: BD.Loose.sample(c) for n, c in WHO.items() if c is not WR or T_ >= TW})
     pickle.dump(out, open(os.path.join(HERE, "pose_%d.pkl" % a), "wb")); print("FT poses", a, b, len(out), flush=True)
 def simulate():
     """the hair over the whole film, in order. Real time, so it keeps swinging through the hit-stops"""
     import pickle, glob; P = {}; new = os.path.getmtime(os.path.join(HERE, "fight.py")); old = [q for q in glob.glob(os.path.join(HERE, "pose_*.pkl")) if os.path.getmtime(q) < new]; assert not old, ("poses older than the choreography", old); [P.update(pickle.load(open(q, "rb"))) for q in glob.glob(os.path.join(HERE, "pose_*.pkl"))]; out = {}
-    assert sorted(P) == list(range(F0, N)), "poses missing"
+    assert sorted(P) == list(range(N)), "poses missing"
+    sp = {n: BD.Loose() for n in WHO}; L = {}
+    for f in sorted(P):
+        if f == F0: sp = {n: BD.Loose() for n in WHO}
+        L[f] = {n: {k: [round(float(q), 3) for q in v] for k, v in sp[n].step(z).items()} for n, z in P[f][1].items()}
+    json.dump(L, open(LFN, "w")); LOOSE.clear(); LOOSE.update(L); print("FT loose parts", {n: {k: "%.0f" % max(max(abs(v) for v in L[f][n][k][:3]) for f in L if n in L[f]) for k in ("hem", "hair", "hand.R")} for n in WHO}, flush=True); P = {f: q[0] for f, q in P.items() if f >= F0}
     for f in sorted(P):
         if f == F0: TAILS.settle(pose=P[f])
         else: TAILS.step(1 / FPS, wind=(.5 * M.n1(f / FPS * 1.3, 4), .3 * M.n1(f / FPS, 6), 0), pose=P[f])
@@ -86,14 +101,35 @@ def simulate():
     np.savez(HF, **out); HAIR.clear(); HAIR.update(out); print("FT hair simulated", len(out), "frames, fastest tip %.2f m per frame" % max(np.linalg.norm(out[str(f)] - out[str(f - 1)], axis=1).max() for f in range(F0 + 1, N)), flush=True)
 for o in sc.objects:
     if o.type == "CURVE" and o.name.startswith("string"): o.hide_render = True          # the long-form's story strings: not in this film
+if "street" not in opt:
+    import importlib.util as iu_; sp_ = iu_.spec_from_file_location("sk_white_box", r"C:\Users\ASUS\.claude\skills\roblox-animation\scripts\white_box.py"); wb_ = iu_.module_from_spec(sp_); sp_.loader.exec_module(wb_); wb_.make(sc, [o for c in CAST for o in c.objs] + [CR, *ST, ST1, ST2, RN, FL, *PUFF], floor=G)
 LAST = [-9]
 def show(f):
+    """f may lie between two frames: that is how the motion blur is made"""
     r = f / FPS; t = act_time(r)
     for h, d, s, b in HITS:
         if b and h not in SPOT and t >= h: frame(h + .002); SPOT[h] = spot(h).copy()
-    if LAST[0] != f - 1: [frame(act_time(max(0, f - k) / FPS)) for k in (3, 2, 1)]          # a cold start can put the arms and legs in a wrong solution: walk into the frame
-    LAST[0] = f; frame(t); hair(f); camera(t, r); fx(r, cam); dust(r); film.wind = None; return t
-res = int(opt.get("res", 854)); look.final_cycles(sc, res, res * 9 // 16 // 2 * 2, FPS, int(opt.get("spp", 14)), gpu=False); sc.cycles.max_bounces = 4; sc.cycles.adaptive_threshold = .05
+    if not 0 <= f - LAST[0] <= 1: [frame(act_time(max(0, f - k) / FPS)) for k in (3, 2, 1)]          # a cold start can put the arms and legs in a wrong solution: walk into the frame
+    LAST[0] = f; frame(t); hair(f); swing(f); camera(t, r); fx(r, cam); dust(r); film.wind = None; return t
+from bpy_extras.object_utils import world_to_camera_view as w2c
+def dots():
+    """where hands, feet and heads are on the picture, in pixels"""
+    out = []
+    for c in (BOOM, S, WR):
+        for b in ("head", "hand.R", "hand.L", "foot.R", "foot.L", "chest"): q = w2c(sc, cam, c.A.matrix_world @ c.pb[b].tail); out.append((q.x * res, q.y * res * 9 / 16, q.z))
+    return out
+def blurred(f, path, shutter=.5, px=8., most=6, tmp=None):
+    """true motion blur: the shutter stays open for half a frame and several moments in it are averaged (in light, not in display colours). Slow frames get one picture, fast ones up to `most`"""
+    shot = lambda x: next(i for i, q in enumerate(SHOTS) if q[0] <= act_time(x / FPS) < q[1]); e = f + shutter if f + shutter < N and shot(min(f + shutter, N - 1)) == shot(f) else f
+    n = 1
+    if e > f:
+        show(f); a = dots(); show(e); b = dots(); LAST[0] = f; mv = max([math.hypot(p[0] - q[0], p[1] - q[1]) for p, q in zip(a, b) if p[2] > .2 and -.1 * res < p[0] < 1.1 * res] + [0]); n = max(1, min(most, math.ceil(mv / px)))
+    if n == 1: show(f); sc.render.filepath = path; bpy.ops.render.render(write_still=True); return 1
+    acc = 0.; spp0 = sc.cycles.samples; sc.cycles.samples = max(5, round(spp0 * 1.6 / n)); sc.cycles.use_denoising = n < 4; tmp = path[:-4] + "_sub.png"; ff = sc.render.image_settings.file_format; sc.render.image_settings.file_format = "PNG"
+    for i in range(n):
+        show(f + (e - f) * (i + .5) / n); sc.cycles.seed = i; LAST[0] = f; sc.render.filepath = tmp; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(tmp, check_existing=False); im.colorspace_settings.name = "Non-Color"; q = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(q); size = im.size[:]; bpy.data.images.remove(im); acc = acc + q ** 2.2
+    os.remove(tmp); sc.cycles.samples = spp0; sc.cycles.use_denoising = True; q = (acc / n) ** (1 / 2.2); im = bpy.data.images.new("acc", *size); im.colorspace_settings.name = "Non-Color"; q[3::4] = 1; im.pixels.foreach_set(q.astype(np.float32)); im.filepath_raw = path; im.file_format = "JPEG"; im.save(quality=93); bpy.data.images.remove(im); sc.render.image_settings.file_format = ff; return n
+res = int(opt.get("res", 854)); look.final_cycles(sc, res, res * 9 // 16 // 2 * 2, FPS, int(opt.get("spp", 14)), gpu="gpu" in opt); sc.cycles.max_bounces = 4; sc.cycles.adaptive_threshold = .05
 print("FT frames", N, "hits at frames", {h: round(real_time(h) * FPS) for h, *_ in HITS}, flush=True)
 if "fit" in opt:
     for k, t in (("b1", .252), ("b2", .722), ("body", 2.10), ("catch", 6.952), ("ko", 7.899), ("bump", 12.0)):
@@ -130,17 +166,22 @@ if "mats" in opt:
                 b = m and m.node_tree and next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None); q = b and b.inputs["Base Color"].default_value
                 if b and q[0] > 3 * max(q[1], q[2], .01): print("RED", o.name, m.name, [round(v, 2) for v in q[:3]], len(o.data.materials), flush=True)
 if "check" in opt:
-    prs = [("Boom_", "Shadow_"), ("Crate", "Boom_"), ("Crate", "Shadow_"), ("Boom_mesh", "Boom_coat"), ("Shadow_bshoe", "Shadow_coat"), ("Wren_twin", "Wren_mesh"), ("Wren_twin", "Wren_coat"), ("Wren_twin", "Shadow_"), ("Wren_twin", "Wren_bhand"), ("Wren_", "Shadow_"), ("Wren_", "Boom_")]; frame(4.3); base = TC.measure(prs[3:5]); st, (a, b) = int(opt["check"].split("@")[0]), map(int, (opt["check"].split("@") + ["0:%d" % N])[1].split(":"))
-    for f in range(a, b, st):
-        t = act_time(f / FPS); frame(t); t >= TW and hair(f); r = TC.check(prs, None, quiet=True, lim=.012, base=base); r = [q for q in r if not ("twin" in q[1] and q[2] == "Wren_mesh" and q[4] < .0135)]; z, zn = min(((e.matrix_world @ v.co).z, o.name) for c in ((B, S) if t < TW else (B, S, BOOM)) for o in c.objs if o.type == "MESH" and not o.hide_render for e in [o.evaluated_get(bpy.context.evaluated_depsgraph_get())] for v in e.data.vertices); ms = {k: round(v, 3) for k, v in MISS.items() if k != "c2" and v > .008}
+    L_ = [int(q) for q in opt.get("at", "").split(",") if q]; prs = [("Boom_", "Shadow_"), ("Crate", "Boom_"), ("Crate", "Shadow_"), ("Boom_bshoe", "Boom_coat"), ("Shadow_bshoe", "Shadow_coat"), ("Wren_twin", "Wren_mesh"), ("Wren_twin", "Wren_coat"), ("Wren_twin", "Shadow_"), ("Wren_twin", "Wren_bhand"), ("Wren_", "Shadow_"), ("Wren_", "Boom_")]; frame(4.3); BD.light(CAST, False); I.upd(); base = TC.measure(prs[3:5]); st, (a, b) = int(opt["check"].split("@")[0]), map(int, (opt["check"].split("@") + ["0:%d" % N])[1].split(":"))
+    [frame(act_time(max(0, a - k) / FPS)) for k in (3, 2, 1)]
+    for f in (range(a, b, st) if st > 0 else L_):
+        t = act_time(f / FPS); frame(t); t >= TW and hair(f); swing(f); BD.light(CAST, False); I.upd(); r = TC.check(prs, None, quiet=True, lim=.012, base=base); r = [q for q in r if not ("twin" in q[1] and q[2] == "Wren_mesh" and q[4] < .0135)]; z, zn = min(((e.matrix_world @ v.co).z, o.name) for c in ((B, S) if t < TW else (B, S, BOOM)) for o in c.objs if o.type == "MESH" and not o.hide_render for e in [o.evaluated_get(bpy.context.evaluated_depsgraph_get())] for v in e.data.vertices); ms = {k: round(v, 3) for k, v in MISS.items() if k != "c2" and v > .008}
+        for c in ((B, S) if t < TW else CAST):
+            for sd in "RL":
+                pts_ = I.points(c, sd); dp = max(b.depth(q) for o in c.objs if o.name.split("_")[-1].startswith(("coat", "tail", "skirt")) and "trim" not in o.name for b in [TC.Body(o, bpy.context.evaluated_depsgraph_get())] for q in pts_[::2])
+                if dp > .012: r.append((None, c.name + " hand " + sd, "own coat", 0, round(dp, 3)))
         if r or ms or z < G - .012: print("FT f%d t%.2f" % (f, t), "miss", ms, MISS.get("c2") if 6.9 < t < 7.7 else "", "low %.3f %s" % (z - G, zn if z < G - .012 else ""), [(q[1], q[2], q[3], q[4]) for q in r][:4], flush=True)
     print("FT checked", a, b, flush=True)
 if "still" in opt:
-    for f in map(int, opt["still"].split(",")): z = time.time(); t = show(f); y = time.time(); sc.render.filepath = os.path.join(OUT, "s_%04d.jpg" % f); bpy.ops.render.render(write_still=True); print("FT still", f, "t%.2f" % t, "pose %.1f render %.1f" % (y - z, time.time() - y), flush=True)
+    for f in map(int, opt["still"].split(",")): z = time.time(); t = act_time(f / FPS); y = time.time(); fp_ = os.path.join(OUT, "s_%04d.jpg" % f); nb = blurred(f, fp_) if "blur" in opt else (show(f), setattr(sc.render, "filepath", fp_), bpy.ops.render.render(write_still=True), 1)[-1]; print("FT still", f, "t%.2f" % t, "x%d" % nb, "pose %.1f render %.1f" % (y - z, time.time() - y), flush=True)
 if "render" in opt:
     a, b = map(int, opt["render"].split(":")); os.makedirs(OUT, exist_ok=True)
     for f in range(a, min(b, N), int(opt.get("step", 1))):
         fpth = os.path.join(OUT, "f_%04d.jpg" % f)
         if os.path.exists(fpth): continue
-        show(f); sc.render.filepath = fpth; bpy.ops.render.render(write_still=True)
+        blurred(f, fpth)
     print("FT RENDERED", a, b, flush=True)

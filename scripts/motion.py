@@ -59,6 +59,26 @@ def walk(dist, stride=.62, arms=26., run=0., lean=3.):
                 chest_nod=lean * .6 + 6 * run, chest_tilt=-1.6 * math.sin(u), chest_turn=9 * math.cos(u), head_nod=-lean * .5 - 7 * run + 1.5 * math.cos(2 * u + .9), head_turn=-3 * math.cos(u),
                 armR=-sw * math.cos(u) + 6, armL=sw * math.cos(u) + 6, elbowR=10 + 30 * run + 8 * max(0, -math.cos(u)), elbowL=10 + 30 * run + 8 * max(0, math.cos(u)))
 
+def go(c, pos, yaw, dist, stride=.62, run=0., fade=1., arms="RL", wide=.10, lean=3., drop=0., body=None, chest=(0, 0, 0), swing=1.):
+    """the whole walking or running body for one frame: places the character, hips, chest, head, feet (with heels and toes) and free arms.
+    pos, yaw = where the root is now, dist = metres travelled so far. fade 0..1 = how much it is still moving (ease it to 0 as it stops).
+    swing = how far they swing: .65 for a girl with long hair down, or her elbows go through it.
+    arms = the sides that swing. Both hands on a rifle, a box or a baby: arms="", then interact.hold / two_hands. Then the chest turns less too, or the thing would swing with it.
+    body = the body module when the character has body.add (toes, shoulders). Returns how far the worst foot misses: more than .02 = lower `drop` or shorten the stride"""
+    import bpy
+    from mathutils import Vector as V
+    w = walk(dist, stride, 26. if run < .5 else 30., run, lean); a = math.radians(yaw); f = V((math.sin(a), -math.cos(a), 0)); sd = V((math.cos(a), math.sin(a), 0)); q = fade * (.45 if not arms else 1.); c.place(pos, yaw); bpy.context.view_layer.update(); k = c.k / .76      # without this update the feet go to where the body WAS
+    c.move("hips", (-w["hips_side"] * fade * k, -.02 * run * fade, (w["hips_up"] * fade - drop) * k)); c.rot("hips", w["hips_nod"] * fade, -w["hips_tilt"] * fade, -w["hips_turn"] * fade)
+    c.rot("chest", w["chest_nod"] * fade + chest[0], -w["chest_tilt"] * q + chest[1], -w["chest_turn"] * q + chest[2]); c.rot("head", w["head_nod"] * fade, 0, -w["head_turn"] * q)
+    for s, e, o in (("R", -1, 0.), ("L", 1, .5)):
+        fw, up = w["feet"][s]; duty = .5 - .08 * (run > 0); u = (dist / (2 * stride) + o) % 1; tilt = 0.; toe = 0.
+        if u < duty: toe = 38 * sm((u / duty - .62) / .38) * fade; tilt = -10 * (1 - sm(u / duty / .16)) * fade      # heel lands first, toes leave last
+        else: x = (u - duty) / (1 - duty); tilt = (38 * (1 - sm(x / .75)) + 30 * run * math.sin(math.pi * min(1, x * 1.3)) - 10 * sm((x - .7) / .3)) * fade
+        p = V(pos) + f * fw * fade + sd * e * wide * k; b = "ik_foot." + s; c.to(b, p + V((0, 0, c.rest[b].translation.z + up * fade * k + .05 * max(0, tilt) / 38 * k + .012 * max(0, -tilt) / 10 * k))); c.rot(b, tilt, 0, 0)
+        if toe and body: body.roll(c, s, toe)
+        if s in arms: c.rot("arm." + s, -w["arm" + s] * fade * swing, 0, 0); c.rot("fore." + s, -(w["elbow" + s] + 42 * run) * fade, 0, 0)
+    bpy.context.view_layer.update(); return max((c.A.matrix_world @ c.pb["foot." + s].head - c.A.matrix_world @ c.pb["ik_foot." + s].head).length for s in "RL")
+
 # ---------------------------------------------------------------- talking: from the recorded words [(word, start, end)]
 def syllables(w):
     w = w.lower().rstrip(".,?!\"'"); n = sum(1 for i, c in enumerate(w) if c in "aeiouy" and (i == 0 or w[i - 1] not in "aeiouy")); return max(1, n - (w.endswith("e") and len(w) > 3))

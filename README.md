@@ -4,7 +4,9 @@ A Claude Code skill for film-quality, Roblox-style animation in Blender. It teac
 
 ![Fist fight preview](demo/fight_preview.gif)
 
-**[Watch the fight with sound (14 seconds)](demo/fight.mp4)**. The moves, contacts, hair, cameras and hits all use this skill.
+**[Watch the fight with sound (14 seconds)](demo/fight.mp4)** · **[Old and new side by side](demo/old_vs_new.mp4)** · **[Running with a blaster, long hair down (8 seconds)](demo/run.mp4)**
+
+The demos are in a plain white box on purpose, so you only look at the movement.
 
 ## Contents
 - [What it can do](#what-it-can-do)
@@ -24,10 +26,12 @@ A Claude Code skill for film-quality, Roblox-style animation in Blender. It teac
 
 | Skill | Examples |
 |---|---|
-| **Body movement** | punches, jumps, running, sitting, kneeling, with real knees and ankles |
+| **Body movement** | punches, jumps, running, sitting, kneeling, with real knees and ankles, a back that bends, shoulders, wrists and toes |
+| **Running while holding something** | a blaster, torch, sword or camera that keeps pointing the right way |
 | **Person to person** | punch, block, catch a fist, high five, handshake, fist bump, help someone up, lead by the hand |
 | **Person to object** | pick up, carry, throw, catch, hand over, put down, hold a cup or a phone |
-| **Loose hair** | pigtails, ponytails and ribbons that swing, drag and fly, and never pass through anyone |
+| **Loose hair** | pigtails and ribbons that swing and fly, and long hair worn down that trails a little and settles |
+| **Coats and blur** | coat hems and short hair that follow late, and real motion blur on fast moves |
 | **Acting** | talking, listening, thinking, crying, shock, breathing, blinking |
 | **Walking** | feet that step and never slide, including while circling or being pushed |
 | **Fights and giants** | wind-up, hit-stop, knockback, camera shake, dust, breaking buildings |
@@ -92,7 +96,43 @@ Guide: [references/interacting.md](references/interacting.md) · Code: `scripts/
 
 Code: `scripts/hair.py`
 
-### 5. Acting and faces
+### 5. A body that bends
+
+[Old and new side by side](demo/old_vs_new.mp4): the same fight, first with a stiff body, then with this.
+
+- The back curls and arches, the shoulders push into a punch, the wrists lie flat on what they touch, and the heels lift.
+- Bodies squeeze a little on a hit and stretch in a leap.
+- Coat hems, short hair and free hands follow a moment late.
+- Fast moves get real motion blur.
+- The characters themselves are not changed. The extra joints are added when a scene loads.
+
+Code: `scripts/body.py`
+
+### 6. Running while holding something
+
+![A blaster while running: wrong and right](demo/hold.gif)
+
+If a blaster is stuck to the hand, it swings with the arm and points at the floor, then at the sky. Here it is the other way round: **the blaster points where the character looks, and both hands follow it.**
+
+- Three ready-made holds: across the chest, aiming, and lowered. It moves smoothly between them.
+- The chest turns sideways to aim, as people really do.
+- It bobs a little with the steps and kicks back on a shot.
+- Works for torches, swords, cameras, umbrellas and boxes too.
+
+Code: `hold` and `points_at` in `scripts/interact.py`, `go` in `scripts/motion.py`
+
+### 7. Long hair worn down
+
+![Long hair in a run and after a stop](demo/long_hair.jpg)
+
+- It trails a little in a run, comes round a moment late in a turn, and is quiet soon after a stop.
+- It is stiff on purpose. Hair that keeps flying about looks wild and pulls your eye off the acting.
+- It falls over the shoulders and elbows, not through them.
+- For a big wind shot it can be made softer.
+
+Code: `Down` in `scripts/hair.py`
+
+### 8. Acting and faces
 
 - Eyes move first, then the head, then the chest, then the arm. That order makes it look like a thought.
 - Gestures, looks and cuts are timed to the recorded words.
@@ -100,7 +140,7 @@ Code: `scripts/hair.py`
 
 Guide: [references/acting.md](references/acting.md) · Code: `scripts/motion.py`
 
-### 6. Fights, giants and destruction
+### 9. Fights, giants and destruction
 
 | Moment | What happens |
 |---|---|
@@ -114,7 +154,7 @@ Giants move slower, with cars, windows and people nearby to show their size.
 
 Guide: [references/action.md](references/action.md)
 
-### 7. Light, sets and cameras
+### 10. Light, sets and cameras
 
 - A warm light against a cool light in every frame, and one bright thing to look at.
 - Depth in layers: something close, the character, the middle, the skyline and the sky.
@@ -147,6 +187,8 @@ New shots are compared with these two films. If they look emptier, flatter or st
 |---|---|---|
 | `touch_check.py` | bodies, clothes and objects inside each other, floating or sunk feet | under 1 cm, or 2 cm where a fist presses into a coat |
 | `seen_gap` in `interact.py` | the gap a viewer really sees between two hands | under 1 cm |
+| `points_at` in `interact.py` | how far a held thing points away from its target | under 1 degree while aiming |
+| `pop_check.py` | wrists, elbows and knees that snap from one frame to the next | none in a hold |
 | `in_frame` in `motion.py` | cut-off heads and hands | none |
 | `frame_check.py` | frozen, flat, too dark, burned-out or odd frames | inside the range of the two films |
 
@@ -208,7 +250,8 @@ python -I scripts/frame_check.py video.mp4
 | `meet` | high five, handshake, fist bump |
 | `follow` | keeps one hand on another: pulled up, led, held back |
 | `two_hands` | both hands flat on the sides of a box |
-| `grab`, `in_hand` | holds a cup, a phone or a stick in one hand |
+| `grab`, `in_hand` | holds a cup or a phone in one hand |
+| `hold`, `turn_to`, `points_at` | a blaster, torch or sword that points where it should, with both hands on it |
 | `blend` | passes a thing from one person to another |
 | `toss`, `drop` | a true throw, and a fall with small bounces |
 | `look_at` | turns the head to a point |
@@ -228,6 +271,23 @@ python -I scripts/frame_check.py video.mp4
 | `step` | moves the hair on by one frame, with other people and wind |
 | `apply` | bends the real hair pieces to match |
 | `poses`, `state`, `load` | save and reload the hair, for rendering in parts |
+| `Down` | long hair worn down, with the same `settle`, `step`, `apply` |
+
+</details>
+
+<details>
+<summary><b>body.py</b>: back, shoulders, wrists, toes, coats</summary>
+
+| Function | What it does |
+|---|---|
+| `add` | gives a character the extra joints when the scene loads |
+| `curl` | bends the back forward or arches it |
+| `shoulder` | shrugs, or pushes the shoulder into a punch |
+| `wrist`, `flat` | turns the hand, or lays it flat on a surface |
+| `roll` | lifts the heel while the toes stay down |
+| `squash` | squeezes or stretches the body, same volume |
+| `Loose` | coat hems, short hair and free hands that follow late |
+| `light` | makes posing about three times faster |
 
 </details>
 
@@ -254,6 +314,7 @@ python -I scripts/frame_check.py video.mp4
 | `hit`, `hitstop`, `pop` | wobble after a blow, freeze on contact, springy growth |
 | `idle`, `blinking` | breathing, small shifts and blinks |
 | `walk` | a walk or run driven by distance, so feet cannot slide |
+| `go` | the whole walking or running body for one frame, heels and toes included |
 | `word_at`, `mouth_open` | gestures and mouths timed to the voice |
 | `cam`, `in_frame` | a moving camera, and a check that nobody is cut off |
 
@@ -279,6 +340,9 @@ python -I scripts/frame_check.py video.mp4
 |---|---|
 | `touch_check.py` | measures clipping and floor contact |
 | `frame_check.py` | compares a render with the two films |
+| `pop_check.py` | finds joints that snap |
+| `white_box.py` | a plain white studio, for looking at movement only |
+| `clean.py` | takes the noise out of finished frames, once per frame |
 | `hinge_render.py`, `hinge_sheet.py` | draw the skeleton and its turns over any poses |
 
 </details>
@@ -289,8 +353,8 @@ python -I scripts/frame_check.py video.mp4
 SKILL.md         the recipe Claude reads first
 references/      the guides, and the pictures to match
 scripts/         the tools
-examples/        high_five.py (small) and fight/ (the whole demo: moves, cameras, sound)
-demo/            the fight video, preview and key moments
+examples/        high_five.py (small), run/ (running, aiming, long hair) and fight/ (moves, cameras, sound)
+demo/            the videos, previews and key moments
 ```
 
 ## Setup
@@ -305,8 +369,9 @@ You need:
 
 ## Limits
 
-- **The characters and sets are not in this repo.** Both examples, `hinge_render.py` and the "originals" named in `SKILL.md` need the RobloxShorts project. Some paths in the files point to that project on the computer it was made on, so change them if you move it.
+- **The characters and sets are not in this repo.** All examples, `hinge_render.py` and the "originals" named in `SKILL.md` need the RobloxShorts project. Some paths in the files point to that project on the computer it was made on, so change them if you move it.
 - `interact.py`, `hair.py` and `knees.py` are written for that cast's skeleton. Other characters need the same bone names, or small changes. The guides, `motion.py`, `look.py`, `touch_check.py` and `frame_check.py` do not depend on the cast.
 - Hands are blocks without fingers, so "holding" means pressing flat against something.
-- Only loose hair is simulated. Coats and skirts follow the body and a simple wind.
-- The fight demo is preview quality: 960×540 at 24 frames a second. Final videos are 1080p.
+- Hair and coats follow simple springs, not a full cloth simulation. Deep folds and cloth pressed between two people are not covered.
+- While holding the blaster, his wide cuffs still overlap it by up to 3.5 cm, mostly inside the sleeve where it does not show.
+- The demos are preview quality: 854×480 at 24 frames a second. Final videos are 1080p.
