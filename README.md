@@ -4,7 +4,7 @@ A Claude Code skill for film-quality, Roblox-style animation in Blender. It teac
 
 ![Fist fight preview](demo/fight_preview.gif)
 
-**[Watch the fight with sound (14 seconds)](demo/fight.mp4)** · **[Old and new side by side](demo/old_vs_new.mp4)** · **[Running with a blaster, long hair down (8 seconds)](demo/run.mp4)**
+**[Watch the fight with sound (14 seconds)](demo/fight.mp4)** · **[Old and new side by side](demo/old_vs_new.mp4)** · **[Running with a blaster (8 seconds)](demo/run.mp4)**
 
 The demos are in a plain white box on purpose, so you only look at the movement.
 
@@ -30,7 +30,7 @@ The demos are in a plain white box on purpose, so you only look at the movement.
 | **Running while holding something** | a blaster, torch, sword or camera that keeps pointing the right way |
 | **Person to person** | punch, block, catch a fist, high five, handshake, fist bump, help someone up, lead by the hand |
 | **Person to object** | pick up, carry, throw, catch, hand over, put down, hold a cup or a phone |
-| **Hair** | stiff pigtails, ribbons and long hair that keep their shape and never go through anyone |
+| **Hair** | stiff pigtails, ribbons and long hair that keep their shape and give way to arms and shoulders |
 | **Coats and blur** | coat hems that follow late, and real motion blur on fast moves |
 | **Acting** | talking, listening, thinking, crying, shock, breathing, blinking |
 | **Walking** | feet that step and never slide, including while circling or being pushed |
@@ -88,11 +88,20 @@ Guide: [references/interacting.md](references/interacting.md) · Code: `scripts/
 
 Guide: [references/interacting.md](references/interacting.md) · Code: `scripts/interact.py`
 
-### 4. Pigtails and ribbons
+### 4. Hair that stays in place
 
-- They are stiff: they keep their shape and turn with the head.
-- They move aside for the head, coat, arms and any other person nearby, so nothing goes through them.
-- Swinging hair can be switched on for one shot with `physics=True`. The fight demo was made that way.
+![Stiff pigtails: standing, spinning, tilting her head, arms up](demo/pigtails.jpg)
+
+Girls' hair is stiff on purpose. Hair that keeps flying about pulls your eye off the acting.
+
+- **Pigtails and ribbons** keep their shape and turn with the head.
+- **Long hair** follows the head at the top and lies on her back below. It leans and turns with her, and stops the moment she stops.
+- **Nothing goes through it:** hair moves aside for arms, shoulders, the coat and other people.
+- There is no wind or sway, and nothing to simulate first.
+
+![Stiff long hair: running from the front, side and back, then standing](demo/long_hair.jpg)
+
+If one shot really needs moving hair, `physics=True` switches the swing on.
 
 Code: `scripts/hair.py`
 
@@ -121,17 +130,7 @@ If a blaster is stuck to the hand, it swings with the arm and points at the floo
 
 Code: `hold` and `points_at` in `scripts/interact.py`, `go` in `scripts/motion.py`
 
-### 7. Long hair worn down
-
-![Long hair in a run and after a stop](demo/long_hair.jpg)
-
-- It is stiff on purpose: it lies on her back in one shape, leans and turns with her, and stops when she stops. Hair that keeps flying about pulls your eye off the acting.
-- It falls over the shoulders and elbows, not through them.
-- `physics=True` lets it trail and settle. The picture above and the running demo were made that way.
-
-Code: `Down` in `scripts/hair.py`
-
-### 8. Acting and faces
+### 7. Acting and faces
 
 - Eyes move first, then the head, then the chest, then the arm. That order makes it look like a thought.
 - Gestures, looks and cuts are timed to the recorded words.
@@ -139,7 +138,7 @@ Code: `Down` in `scripts/hair.py`
 
 Guide: [references/acting.md](references/acting.md) · Code: `scripts/motion.py`
 
-### 9. Fights, giants and destruction
+### 8. Fights, giants and destruction
 
 | Moment | What happens |
 |---|---|
@@ -153,7 +152,7 @@ Giants move slower, with cars, windows and people nearby to show their size.
 
 Guide: [references/action.md](references/action.md)
 
-### 10. Light, sets and cameras
+### 9. Light, sets and cameras
 
 - A warm light against a cool light in every frame, and one bright thing to look at.
 - Depth in layers: something close, the character, the middle, the skyline and the sky.
@@ -176,7 +175,7 @@ New shots are compared with these two films. If they look emptier, flatter or st
 2. **Start from code that works**, not from zero.
 3. **Build and light the set empty**, and fix flat frames now.
 4. **Pose the key moments** as stills.
-5. **Animate** the body, the contacts, then the hair and camera.
+5. **Animate** the body, the contacts, then the camera.
 6. **Check, fix, and check again.**
 7. **Preview** the whole video with sound. The final render comes after your OK.
 
@@ -371,4 +370,5 @@ You need:
 - Hands are blocks without fingers, so "holding" means pressing flat against something.
 - Coats follow simple springs, not a full cloth simulation. Deep folds and cloth pressed between two people are not covered.
 - While holding the blaster, his wide cuffs still overlap it by up to 3.5 cm, mostly inside the sleeve where it does not show.
+- The demo videos were made before the hair became stiff, so the girl's hair still swings in them. The pictures in [section 4](#4-hair-that-stays-in-place) show how it looks now.
 - The demos are preview quality: 854×480 at 24 frames a second. Final videos are 1080p.
