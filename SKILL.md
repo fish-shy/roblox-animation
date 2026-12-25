@@ -62,8 +62,8 @@ python -I $S/frame_check.py <frames folder or video.mp4>
 `scripts/hinge_render.py` + `scripts/hinge_sheet.py`: draw the skeleton, hinges and turn angles over any list of poses. Use it to check a pose or to show the user how a move works.
 `scripts/knees.py`: `add` (knees for Boom and Dad, nothing saved over), `ankles` (Wren), `plant`, `free`, `rest_on_floor`, `bend`.
 `scripts/interact.py`: `reach`, `strike`, `press`, `meet`, `follow`, `two_hands`, `toss`, `blend`, `look_at`, `Steps` (feet that step, never slide), `fit` (how far apart to stand), `contact`, `seen_gap` (the gap a viewer sees between two hands). Read `references/interacting.md` first.
-`scripts/hair.py`: `Tails` (pigtails, ribbons) and `Down` (long hair worn down, stiff by default). Neither goes through anyone.
-`scripts/body.py`: `add` (bendy back, shoulders, wrists, toes), `curl`, `shoulder`, `wrist`, `flat`, `roll`, `squash`, `Loose` (coats, short hair, free hands), `light` (fast posing). `motion.go` = a whole running body. `interact.hold` / `points_at` = guns, torches, swords.
+`scripts/hair.py`: girls' hair is **stiff, no hair physics**: `Tails` (pigtails, ribbons) and `Down` (long hair worn down) keep their shape, follow the head and only give way so nothing goes through. `freeze` (done by `body.add`) stops wind and sway. `physics=True` only when the user asks for moving hair.
+`scripts/body.py`: `add` (bendy back, shoulders, wrists, toes), `curl`, `shoulder`, `wrist`, `flat`, `roll`, `squash`, `Loose` (coats, boys' short hair, free hands), `light` (fast posing). `motion.go` = a whole running body. `interact.hold` / `points_at` = guns, torches, swords.
 `scripts/pop_check.py` finds joints that snap. `scripts/white_box.py` a plain white studio for tests. `scripts/clean.py` takes noise out of finished frames.
 `scripts/look.py`: `grade`, `rig` (night_city, night_room, morning, horror, forest), `suns`, `sky`, `face_fill`, `wet`, `final_eevee`, `final_cycles`.
 ```python
@@ -93,7 +93,7 @@ The originals under `C:\Users\ASUS\RobloxShorts` (copy from them, never change t
 - Silent, empty stretches. Someone speaks, or something happens.
 - Shots zoomed in too far; wavy "uwu" worried mouths (use a real frown); half-shut sad eyes that look bored; curled claw hands.
 - A gun or tool that points the wrong way while running (it was stuck to the hand).
-- Long hair that flies about "like crazy". Stiff, and quiet soon after a stop.
+- Hair physics on girls: hair that swings, trails, bounces or blows about "like crazy". It is stiff and moves only with the head. (The two demo videos still have the old swing. Do not copy it.)
 - Stiff monsters. Read `blender-creature-animation` too for any creature.
 - 720p finals. Finals are 1080p.
 

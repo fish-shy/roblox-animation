@@ -71,7 +71,7 @@ def hair(x):
     f = int(math.floor(x)); u = x - f
     if str(f) in HAIR: q = HAIR[str(f)]; q = q + (HAIR[str(f + 1)] - q) * u if u and str(f + 1) in HAIR else q; k = 0; st = []; [st.append(q[a:a + len(l["p"])]) for a, l in zip(np.cumsum([0] + [len(l["p"]) for l in TAILS.L]), TAILS.L)]; TAILS.load(st)
     else: TAILS.settle(t=.5)
-    TAILS.apply()
+    TAILS.apply([S, BOOM])
 F0 = next(f for f in range(N) if act_time(f / FPS) >= TW)
 LFN = os.path.join(HERE, "loose.json"); LOOSE = {int(k): v for k, v in json.load(open(LFN)).items()} if os.path.exists(LFN) else {}
 def swing(x):

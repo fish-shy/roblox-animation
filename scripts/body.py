@@ -7,7 +7,8 @@ from mathutils import Vector as V, Matrix, Quaternion
 def sm(u): u = max(0., min(1., u)); return u * u * (3 - 2 * u)
 HEMS = ("tail", "skirt", "bag", "buckle", "placket")
 def add(c, hairmat=("hair", "handle30")):
-    A, k, ad = c.A, c.k, c.A.data
+    """girls get stiff hair here (hair.freeze). A girl whose name is not in hair.GIRLS: c.girl = True first"""
+    A, k, ad = c.A, c.k, c.A.data; import hair as HR
     if "belly" in A.pose.bones: return c
     c.reset(); bpy.context.view_layer.update(); r = {b.name: b.head_local.copy() for b in ad.bones}; za, zn = ad.bones["chest"].head_local.z, ad.bones["chest"].tail_local.z; zm = za + (zn - za) * .42; Mi = A.matrix_world.inverted(); mesh = [o for o in c.objs if o.type == "MESH"]; roll = {}
     pts = lambda o: [Mi @ o.matrix_world @ v.co for v in o.data.vertices]
@@ -72,7 +73,9 @@ def add(c, hairmat=("hair", "handle30")):
         else: old(c, b, x, y, z)
     c.rot = rot; rs = type(c).reset
     def reset(): rs(c); c._ch = [0, 0, 0]; c._curl = 0.; c.touch = {}; c.wr = {}
-    c.reset = reset; bpy.context.view_layer.update(); return c
+    c.reset = reset
+    if HR.is_girl(c): HR.freeze(c)
+    bpy.context.view_layer.update(); return c
 # ---------------------------------------------------------------- posing
 def curl(c, deg): c._curl = deg; c.rot("chest", *c._ch)
 def shoulder(c, s, up=0., fwd=0.):
@@ -109,7 +112,7 @@ def light(chars, on=True, keep=("_coat", "shoe", "sole", "boot"), all_of=()):
                 if m.show_viewport != v: m.show_viewport = v
 # ---------------------------------------------------------------- things that trail behind
 class Loose:
-    """swing for coat hems, skirts, short hair and free hands. One spring per part, driven by how the body really moves.
+    """swing for coat hems, skirts, boys' short hair and free hands. One spring per part, driven by how the body really moves.
     now = Loose.sample(c) every frame (can be collected in parallel), then L.step(now) in order gives the numbers for Loose.apply(c, numbers)"""
     PART = {"hem": (.24, 2.3, .22, 24), "hair": (.20, 3.6, .24, 13), "hand.R": (.12, 5.0, .4, 16), "hand.L": (.12, 5.0, .4, 16)}      # length, swings a second, damping, most degrees
     def __init__(s): s.p = {}; s.v = {}; s.tw = {}; s.last = None
@@ -135,7 +138,7 @@ class Loose:
         s.last = now; return res
     @staticmethod
     def apply(c, res, hair=1., hem=1., hands=1.):
-        """hair=None: leave the hair bone alone (hair.Tails hang from it)"""
+        """the short-hair bounce is for boys: on a girl with stiff hair (hair.freeze) it does nothing. hair=None: leave the hair bone alone"""
         for n, m in (("hem", hem), ("hair", hair)):
             if n in res and m is not None: x, y, z, fl = res[n]; c.rot(n, x * m, y * m, z * m); 
         if "hem" in res: q = 1 + res["hem"][3] * hem; c.pb["hem"].scale = (q, 1, q)

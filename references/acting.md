@@ -36,7 +36,7 @@ See `hinges.jpg`. Never slide or key a mesh: turn bones, and the body, clothes a
 ## Under every pose
 - Idle runs from the first to the last frame, with its own seed for each character, so two people never breathe together.
 - Blinks about every 3 s, 0.13 s long, and on fast head turns.
-- Hair, hem and scarf move with a noise wind: about 0.05 indoors, 0.12 outside, 1 in a storm. Faster just after a hit.
+- **Girls' hair is stiff: no wind, no swing** (`hair.freeze`, done by `body.add`). Hem, scarf and boys' hair move with a noise wind: about 0.05 indoors, 0.12 outside, 1 in a storm. Faster just after a hit.
 - Lean the chest first; the head gives back about a third of the lean so the eyes stay level.
 
 ## Thinking before doing

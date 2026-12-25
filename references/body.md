@@ -15,7 +15,7 @@ knees.add(boom); knees.ankles(wren); BD.add(c)          # for every character, o
 | Wrists | `BD.wrist(c, s, bend, side, twist)`, `BD.flat(c, s, n, part=...)` | a palm lying flat on what it touches |
 | Toes | `BD.roll(c, s, heel)` | pushing off, the back foot of a punch, tiptoe. After the foot is placed |
 | Whole body | `BD.squash(c, k)` | .90-1.08. Squeezed on a landing or a hit, stretched in a leap. One or two frames |
-| Coat, short hair, free hands | `BD.Loose` | they trail and settle by themselves: `sample` each frame, `step` in order, `apply` |
+| Coat, boys' short hair, free hands | `BD.Loose` | they trail and settle by themselves: `sample` each frame, `step` in order, `apply` |
 
 - `BD.light(CAST)` before posing (3 times faster), `BD.light(CAST, False)` before a clipping check.
 - Name ONE side of the hand for each hold: `part="knuckles"` for a fist, `part="inside"` for a palm. With "the nearest side" the hand flips over in the middle of a move.
@@ -42,14 +42,15 @@ I.points_at(GUN, target)                                                  # how 
 ## Long hair worn down
 ```python
 H = hair.Down(wren, ["WrenDown_hair"])        # standing pose, once
-H.settle(); H.step(1 / 24); H.apply()         # in order, after the body. state() / load() for rendering in parts
+H.apply()                                     # every frame, after the body, in any order. Nothing to simulate first
 ```
-- **Stiff by default. Leave it so.** The user saw a soft version and said "just make it stiffer, it just goes on like crazy". Hair that keeps flying about pulls the eye off the acting. It should trail a little in a run, come round a moment late in a turn, and be quiet about half a second after a stop.
-- Knobs: `swing` stiffness (2.3), `damp` how soon it is quiet (.62), `most` how far the ends go (.22 of the length), `late` how far they lag in a turn (20 degrees). A big wind shot: `most=.4`, `swing=1.6`, for that shot only.
+- **Girls' hair is stiff. No hair physics.** The user, 2026-12-24: "just make it stiffer, it just goes on like crazy"; 2026-12-25: "remove hair physics on girl ... the hair to be stiff". The top goes with the head, the rest lies on her back and leans with it, and it stops the moment she stops. It only gives way where an arm or shoulder would go through it.
+- `body.add` calls `hair.freeze` for every girl: no wind ripple, no sway of the hair bone. A girl whose name is not in `hair.GIRLS`: `c.girl = True` before `body.add`.
+- Moving hair only when the user asks for it in that shot: `Down(..., physics=True)`, then `settle`, `step` in order, `apply`. Knobs: `swing` (2.3), `damp` (.62), `most` (.22), `late` (20). `demo/run.mp4` was made with it on, so its hair is NOT the model any more.
 - Do not simulate long loose hair as chains of points (`Tails` is for pigtails and ribbons). Tried: the ends crumple on the shoulders and the thin front locks tear into wires. `Down` bends the whole mesh along one smooth curve.
 - Elbows swing back into it. The hair goes over them, always outwards, with a soft slope. Also give her `go(..., swing=.6)`.
 - The thin front locks cannot be pushed far: they tear into wires. Keep the arms out of them instead: once she stands, let the arms hang (arm +4, elbow -7), hands not in front of the belly.
-- `touch_check` says 12-19 cm for this hair against her coat. That is how the model is built (13 cm standing still). Judge it by close-ups from the front, the back and both sides.
+- `touch_check` says 12-23 cm for this hair against her coat. That is how the model is built (13 cm standing still). Judge it by close-ups from the front, the back and both sides.
 
 ## The white box
 For looking at movement, testing a contact, or old against new: `white_box.make(sc, keep, floor)` after everything exists. Hides the set (deletes nothing), white floor that melts into white air, soft light. Not for a finished short: those need a real place.

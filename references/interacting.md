@@ -1,4 +1,4 @@
-# People touching people and things (and loose hair)
+# People touching people and things (and pigtails)
 
 Model to look at: `demo/fight.mp4` (14 s: blocks, duck, body blow, crate lifted, thrown, caught and thrown aside, a spin, a caught fist, a knockout, help-up, fist bump). Its code is `examples/fight/`; the smallest working example is `examples/high_five.py`. Code used: `scripts/interact.py`, `scripts/hair.py`, `scripts/knees.py`.
 
@@ -27,7 +27,7 @@ Never type in a hand position and hope. Solve every contact on the real meshes, 
 
 ## Timing
 - Look first (4-8 frames), then the hand goes, then the body.
-- Before a hit: wind up 4-6 frames, travel 2-3. The hit freezes 2 frames for a tap, 4-6 for a big one, 8 for the last one. Hair, dust and camera shake keep moving through the freeze.
+- Before a hit: wind up 4-6 frames, travel 2-3. The hit freezes 2 frames for a tap, 4-6 for a big one, 8 for the last one. Dust, coats and camera shake keep moving through the freeze.
 - The other person always answers on the contact frame: head snaps, chest folds, a step back. Then they recover at their own speed.
 - Weight shows in the body: knees bend BEFORE a box comes up, the chest leans back while it is held, and a caught box pushes the catcher down and back.
 - Whoever is not fighting is still acting: braced, amazed, cheering.
@@ -46,18 +46,17 @@ Never type in a hand position and hope. Solve every contact on the real meshes, 
 - **Wren's boots** were fixed to her shins and dug 4 cm into the ground: `knees.ankles(c)`.
 - **Neck in the collar** shows up in `touch_check` on Boom and is how he is built. Compare with a clean pose.
 
-## Loose hair
-`hair.Tails` gives pigtails, ribbons and long locks real weight. They swing late, drag behind a spin, fly up in a drop, and are pushed out by the head, coat, arms and the other person's body.
+## Pigtails and ribbons: stiff
+**No hair physics on girls** (the user, 2026-12-25). `hair.Tails` keeps each lock in its shape on the head and only moves it aside where it would go through the head, coat, arms or the other person. `demo/fight.mp4` was made with swinging pigtails: do not copy that part.
 ```python
 import hair
 T = hair.Tails(wren, [["Wren_twin-1"], ["Wren_twin1"], ["Wren_tieEnd-1_0"], ["Wren_tieEnd-1_1"], ["Wren_tieEnd1_0"], ["Wren_tieEnd1_1"]])   # standing pose, once
-T.settle([enemy])                      # first frame and after every cut in time
-T.step(1 / 24, [enemy]); T.apply()     # every frame, in order, after the bodies
+T.apply([enemy])                       # every frame, after the bodies, in any order
 ```
 - Long hair worn down is something else: `hair.Down`, in `references/body.md`.
-- It needs every frame in order. For parallel renders: collect `T.poses(...)` in parts, run the hair once over them, save `T.state()` per frame, then `T.load(state); T.apply()`.
-- Pose files must be newer than the choreography. Refuse old ones: stale parts mix two versions and look like hair popping.
-- Softer or stiffer: `stiff` .10 loose, .16 normal, .3 tight. `wind=(x, y, 0)` for a breeze.
+- Only if the user asks for swinging hair: `Tails(..., physics=True)`, then `T.settle([enemy])`, `T.step(1 / 24, [enemy])`, `T.apply()`. That needs every frame in order. For parallel renders: collect `T.poses(...)` in parts, run the hair once over them, save `T.state()` per frame, then `T.load(state); T.apply()`.
+- With physics, pose files must be newer than the choreography. Refuse old ones: stale parts mix two versions and look like hair popping.
+- With physics, softer or stiffer: `stiff` .10 loose, .16 normal, .3 tight. `wind=(x, y, 0)` for a breeze.
 - Check: `touch_check` with the locks against `Wren_mesh`, `Wren_coat` and the enemy. About 1.2 cm where the lock is tied to the head is the original model.
 
 ## Passing marks

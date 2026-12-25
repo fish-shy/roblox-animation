@@ -1,4 +1,4 @@
-"""Smallest example: two people high five, then one spins with loose hair. Needs the RobloxShorts cast.
+"""Smallest example: two people high five, then one spins with stiff pigtails. Needs the RobloxShorts cast.
 blender -b --factory-startup -P high_five.py"""
 import sys
 sys.path.insert(0, r"C:\Users\ASUS\.claude\skills\roblox-animation\scripts"); import motion as M, interact as I, hair
@@ -15,8 +15,7 @@ distance = I.fit(high_five, .5, 1.6)                          # the furthest the
 print("stand", round(distance, 2), "m apart, missed by", round(high_five(distance), 4), "m, visible gap", round(I.seen_gap(boom, "R", wren, "R"), 4), "m")
 wren.reset(); wren.place((0, 0, 0), 0); I.upd()
 tails = hair.Tails(wren, [["Wren_twin-1"], ["Wren_twin1"]])
-tails.settle()
 for f in range(24):
     wren.place((0, 0, 0), 15 * f); I.upd()                    # she spins once
-    tails.step(1 / 24); tails.apply()
-print("hair swung for 24 frames")
+    tails.apply()                                             # stiff: it turns with her and goes through nothing
+print("hair followed for 24 frames")

@@ -30,8 +30,8 @@ The demos are in a plain white box on purpose, so you only look at the movement.
 | **Running while holding something** | a blaster, torch, sword or camera that keeps pointing the right way |
 | **Person to person** | punch, block, catch a fist, high five, handshake, fist bump, help someone up, lead by the hand |
 | **Person to object** | pick up, carry, throw, catch, hand over, put down, hold a cup or a phone |
-| **Loose hair** | pigtails and ribbons that swing and fly, and long hair worn down that trails a little and settles |
-| **Coats and blur** | coat hems and short hair that follow late, and real motion blur on fast moves |
+| **Hair** | stiff pigtails, ribbons and long hair that keep their shape and never go through anyone |
+| **Coats and blur** | coat hems that follow late, and real motion blur on fast moves |
 | **Acting** | talking, listening, thinking, crying, shock, breathing, blinking |
 | **Walking** | feet that step and never slide, including while circling or being pushed |
 | **Fights and giants** | wind-up, hit-stop, knockback, camera shake, dust, breaking buildings |
@@ -88,11 +88,11 @@ Guide: [references/interacting.md](references/interacting.md) · Code: `scripts/
 
 Guide: [references/interacting.md](references/interacting.md) · Code: `scripts/interact.py`
 
-### 4. Loose hair
+### 4. Pigtails and ribbons
 
-- Each pigtail or ribbon is simulated as a chain with weight. It swings late, drags behind a spin and flies up in a fall.
-- It is pushed away by the head, coat, arms and any other person nearby.
-- You can add wind, and make the hair looser or stiffer.
+- They are stiff: they keep their shape and turn with the head.
+- They move aside for the head, coat, arms and any other person nearby, so nothing goes through them.
+- Swinging hair can be switched on for one shot with `physics=True`. The fight demo was made that way.
 
 Code: `scripts/hair.py`
 
@@ -102,7 +102,7 @@ Code: `scripts/hair.py`
 
 - The back curls and arches, the shoulders push into a punch, the wrists lie flat on what they touch, and the heels lift.
 - Bodies squeeze a little on a hit and stretch in a leap.
-- Coat hems, short hair and free hands follow a moment late.
+- Coat hems, boys' short hair and free hands follow a moment late.
 - Fast moves get real motion blur.
 - The characters themselves are not changed. The extra joints are added when a scene loads.
 
@@ -125,10 +125,9 @@ Code: `hold` and `points_at` in `scripts/interact.py`, `go` in `scripts/motion.p
 
 ![Long hair in a run and after a stop](demo/long_hair.jpg)
 
-- It trails a little in a run, comes round a moment late in a turn, and is quiet soon after a stop.
-- It is stiff on purpose. Hair that keeps flying about looks wild and pulls your eye off the acting.
+- It is stiff on purpose: it lies on her back in one shape, leans and turns with her, and stops when she stops. Hair that keeps flying about pulls your eye off the acting.
 - It falls over the shoulders and elbows, not through them.
-- For a big wind shot it can be made softer.
+- `physics=True` lets it trail and settle. The picture above and the running demo were made that way.
 
 Code: `Down` in `scripts/hair.py`
 
@@ -196,7 +195,7 @@ Numbers are not enough, so Claude also looks at the frames around every contact.
 
 ## Code example
 
-Two characters high five, then one spins with loose hair. This is [examples/high_five.py](examples/high_five.py):
+Two characters high five, then one spins with stiff pigtails. This is [examples/high_five.py](examples/high_five.py):
 
 ```python
 import sys
@@ -214,18 +213,17 @@ distance = I.fit(high_five, .5, 1.6)                          # the furthest the
 print("stand", round(distance, 2), "m apart, missed by", round(high_five(distance), 4), "m, visible gap", round(I.seen_gap(boom, "R", wren, "R"), 4), "m")
 wren.reset(); wren.place((0, 0, 0), 0); I.upd()
 tails = hair.Tails(wren, [["Wren_twin-1"], ["Wren_twin1"]])
-tails.settle()
 for f in range(24):
     wren.place((0, 0, 0), 15 * f); I.upd()                    # she spins once
-    tails.step(1 / 24); tails.apply()
-print("hair swung for 24 frames")
+    tails.apply()                                             # stiff: it turns with her and goes through nothing
+print("hair followed for 24 frames")
 ```
 
 It prints:
 
 ```
 stand 0.64 m apart, missed by 0.0036 m, visible gap 0.0054 m
-hair swung for 24 frames
+hair followed for 24 frames
 ```
 
 Check a finished scene or video:
@@ -262,16 +260,15 @@ python -I scripts/frame_check.py video.mp4
 </details>
 
 <details>
-<summary><b>hair.py</b>: loose hair</summary>
+<summary><b>hair.py</b>: stiff hair</summary>
 
 | Function | What it does |
 |---|---|
 | `Tails` | sets up the pigtails, ponytails or ribbons of one character |
-| `settle` | lets the hair hang still, for the first frame or after a jump in time |
-| `step` | moves the hair on by one frame, with other people and wind |
-| `apply` | bends the real hair pieces to match |
-| `poses`, `state`, `load` | save and reload the hair, for rendering in parts |
-| `Down` | long hair worn down, with the same `settle`, `step`, `apply` |
+| `Down` | sets up long hair worn down |
+| `apply` | puts the hair on the head for this frame, clear of bodies and arms |
+| `freeze` | stops wind and sway in a girl's hair (`body.add` does it by itself) |
+| `settle`, `step`, `poses`, `state`, `load` | only for swinging hair, with `physics=True` |
 
 </details>
 
@@ -286,7 +283,7 @@ python -I scripts/frame_check.py video.mp4
 | `wrist`, `flat` | turns the hand, or lays it flat on a surface |
 | `roll` | lifts the heel while the toes stay down |
 | `squash` | squeezes or stretches the body, same volume |
-| `Loose` | coat hems, short hair and free hands that follow late |
+| `Loose` | coat hems, boys' short hair and free hands that follow late |
 | `light` | makes posing about three times faster |
 
 </details>
@@ -372,6 +369,6 @@ You need:
 - **The characters and sets are not in this repo.** All examples, `hinge_render.py` and the "originals" named in `SKILL.md` need the RobloxShorts project. Some paths in the files point to that project on the computer it was made on, so change them if you move it.
 - `interact.py`, `hair.py` and `knees.py` are written for that cast's skeleton. Other characters need the same bone names, or small changes. The guides, `motion.py`, `look.py`, `touch_check.py` and `frame_check.py` do not depend on the cast.
 - Hands are blocks without fingers, so "holding" means pressing flat against something.
-- Hair and coats follow simple springs, not a full cloth simulation. Deep folds and cloth pressed between two people are not covered.
+- Coats follow simple springs, not a full cloth simulation. Deep folds and cloth pressed between two people are not covered.
 - While holding the blaster, his wide cuffs still overlap it by up to 3.5 cm, mostly inside the sleeve where it does not show.
 - The demos are preview quality: 854×480 at 24 frames a second. Final videos are 1080p.
