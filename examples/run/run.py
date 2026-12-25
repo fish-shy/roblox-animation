@@ -1,5 +1,6 @@
 """Running with a two-handed blaster and long hair worn down: test shot for the roblox-animation skill.
-blender -t N -b --factory-startup -P run.py -- sim=1 | check=2 | still=0,40 out=<absolute> | render=0:192 out=<absolute>    wrong=1 = the blaster stuck to his hand, the mistake"""
+blender -t N -b --factory-startup -P run.py -- sim=1 | check=2 | still=0,40 out=<absolute> | render=0:192 out=<absolute>    wrong=1 = the blaster stuck to his hand, the mistake
+sim=1 is for the coat hems, once and first; without it they just do not swing"""
 import sys, os, math, random, json; HERE = os.path.dirname(os.path.abspath(__file__)); opt = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); sys.argv = sys.argv[:sys.argv.index("--") + 1]
 sys.path[:0] = [r"C:\Users\ASUS\.claude\skills\roblox-animation\scripts", r"C:\Users\ASUS\RobloxShorts\story_string\anim"]
 import bpy, film, lib, importlib.util, numpy as np
@@ -71,8 +72,9 @@ LF = os.path.join(HERE, "sim.npz"); JF = os.path.join(HERE, "loose.json"); SIM =
 def cut(q, n=None): k = 0; st = []; [st.append(q[a:a + len(l["p"])]) for a, l in zip(np.cumsum([0] + [len(l["p"]) for l in HAIR.L]), HAIR.L)]; return st
 def trail(x):
     a = max(0, min(N - 1, int(math.floor(x)))); b = min(N - 1, a + 1); u = x - a
-    if str(a) in SIM:
-        HAIR.load(cut(SIM[str(a)] + (SIM[str(b)] - SIM[str(a)]) * u)); HAIR.apply()
+    if HAIR.physics and str(a) in SIM: HAIR.load(cut(SIM[str(a)] + (SIM[str(b)] - SIM[str(a)]) * u))
+    HAIR.apply()                                                          # stiff hair needs no simulation
+    if str(a) in LOOSE:
         for c in CAST: p, q = LOOSE[str(a)][c.name], LOOSE[str(b)][c.name]; BD.Loose.apply(c, {k: [i + (j - i) * u for i, j in zip(p[k], q[k])] for k in p}, hair=None if c is W else 1.)
     I.upd()
 def simulate():

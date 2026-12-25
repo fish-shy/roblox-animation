@@ -5,9 +5,36 @@ Planted (default): lower the hips or move ik_foot, and the knee bends by itself.
 import bpy, bmesh, math
 from mathutils import Vector as V
 def sm(u): u = max(0., min(1., u)); return u * u * (3 - 2 * u)
-def add(c, hang=.78, slim=.3):
-    """hang = how much coat tails follow the thigh: 1 = stand up like a hoop when he sits, .78 = lie on his legs"""
+def straight(c, width=.93):
+    """Rectangular trousers, the same width from hip to ankle. lib.tidy squeezes the top of Boom's legs to 66%, and a short jacket shows that as a cone (the user: "Dont like this cone"). Load time; add() calls it. Safe to call twice"""
+    n = 0
+    for o in c.objs:
+        if o.type != "MESH" or "_bleg" not in o.name or not o.data.get("slim") or o.data.get("straight"): continue
+        me = o.data; me["straight"] = 1; vs = me.vertices; zs = [v.co.z for v in vs]; lo, hi = min(zs), max(zs); cx = sum(v.co.x for v in vs) / len(vs); cy = sum(v.co.y for v in vs) / len(vs); n += 1
+        for v in vs: f = width / (.66 if v.co.z > lo + (hi - lo) * .6 else 1); v.co.x = cx + (v.co.x - cx) * f; v.co.y = cy + (v.co.y - cy) * f
+        me.update()
+    return n
+def _square(c, o, sd, kz, half):
+    """the front of the knee grows into a square corner as it bends (a round bend turns thick block legs into stumps). A driven shape key, so it works with planted and free legs"""
+    M = c.A.matrix_world.inverted() @ o.matrix_world; Mi = M.inverted(); P = [M @ v.co for v in o.data.vertices]; cy = (min(q.y for q in P) + max(q.y for q in P)) / 2; cx = (min(q.x for q in P) + max(q.x for q in P)) / 2
+    for q, v in zip(P, o.data.vertices):                                       # thigh 3 mm inside the shin: where they fold over each other the sides are not in one plane (that renders black)
+        q.x -= math.copysign(.003, q.x - cx) * sm((q.z - kz + half) / (2 * half)); v.co = Mi @ q
+    if not o.data.shape_keys: o.shape_key_add(name="Basis", from_mix=False)
+    key = o.shape_key_add(name="knee." + sd, from_mix=False); n = 0; dq = any(m.type == "ARMATURE" and m.use_deform_preserve_volume for m in o.modifiers)
+    for i, q in enumerate(P):
+        u = sm((q.z - kz + half) / (2 * half)); m = min(u, 1 - u)                 # u = share of the thigh; how far the skinned point falls short of a square corner (1 = the most, in the middle)
+        if m > 0 and q.y < cy: key.data[i].co = Mi @ V((q.x, q.y + (q.y - cy) * ((1 / math.cos(m * math.pi / 2) - 1) / (2 ** .5 - 1) if dq else m / (1 - m)), q.z)); n += 1
+    for f in o.data.polygons:
+        if abs(f.normal.x) > .7 and any(abs(P[i].z - kz) < half for i in f.vertices): f.use_smooth = False      # the folded sides stay flat, not black
+    for e in o.data.edges:
+        if all(abs(P[i].z - kz) < 1e-4 for i in e.vertices): e.use_edge_sharp = True
+    key.slider_max = 3.; d = key.driver_add("value").driver; d.type = "SCRIPTED"; x = d.variables.new(); x.name = "a"; x.type = "ROTATION_DIFF"
+    for g, b in zip(x.targets, ("thigh.", "shin.")): g.id = c.A; g.bone_target = b + sd
+    d.expression = "1 / cos(min(a, 1.9) / 2) - 1" if dq else "min(tan(a / 2) ** 2, 1.4)"; return n
+def add(c, hang=.78, slim=.1, width=.93, soft=.085, square=None):
+    """hang = how much coat tails follow the thigh: 1 = stand up like a hoop when he sits, .78 = lie on his legs. slim = narrower thighs, only inside a long coat, so they do not come through it. width = trousers against the shoes. soft = how round the knee is: .085 for walking and running, .03 = a crisp block knee for sitting square = square knees; None = yes, unless a long coat hangs over them"""
     A, k = c.A, c.k; pb = A.pose.bones
+    if width: straight(c, width)
     if "shin.R" in pb: return c
     c.reset(); ad = A.data; hip = {s: ad.bones["thigh." + s].head_local.copy() for s in "RL"}; fl = min(ad.bones["thigh." + s].tail_local.z for s in "RL") - .02 * k; az = fl + .09 * k; kz = {s: az + (hip[s].z - az) * .47 for s in "RL"}
     for s in "RL":
@@ -43,7 +70,7 @@ def add(c, hang=.78, slim=.3):
                     if w > 0: g.add([v.index], w * hang, "REPLACE"); H.add([v.index], w * (1 - hang), "ADD")
                 if o not in tails and min((M @ v.co).z for v in o.data.vertices) < hip[s].z - .12 * k: tails.append(o)
                 continue
-            shoe = max(zs) < fl + .17 * k; half = .085 * k
+            shoe = max(zs) < fl + .17 * k; half = soft * k
             if not shoe:
                 legs.append((o, s))
                 bm = bmesh.new(); bm.from_mesh(o.data)
@@ -54,11 +81,16 @@ def add(c, hang=.78, slim=.3):
                 w = on(v)
                 if w <= 0: continue
                 z = (M @ v.co).z; up = sm((z - kz[s] + half) / (2 * half)); f = 1. if shoe else 1 - sm((z - az - .06 * k) / (.06 * k)); g.add([v.index], w * up, "REPLACE"); G["shin"].add([v.index], w * (1 - up) * (1 - f), "REPLACE"); G["foot"].add([v.index], w * (1 - up) * f, "REPLACE")
+    def wide(o): x = [(A.matrix_world.inverted() @ o.matrix_world @ v.co).x for v in o.data.vertices]; return max(x) - min(x) > .5 * k
+    tails = [o for o in tails if not o.hide_render and wide(o)]                     # a bag at the hip is not a coat
     if tails:                                                                      # under a long coat: slim the thigh above the knee, so the cloth has room
         for o, sd in legs:
             M = A.matrix_world.inverted() @ o.matrix_world; Mi = M.inverted(); P = [M @ v.co for v in o.data.vertices]; cx, cy = (min(q.x for q in P) + max(q.x for q in P)) / 2, (min(q.y for q in P) + max(q.y for q in P)) / 2
             for v, q in zip(o.data.vertices, P): u = sm((q.z - kz[sd] - .01 * k) / (.11 * k)); f = 1 - slim * u; v.co = Mi @ V((cx * (1 + .14 * u) + (q.x - cx) * (1 - 1.55 * slim * u), cy + (q.y - cy) * f, q.z))
             o.data.update()
+    if square or (square is None and not tails):
+        for o, sd in legs:
+            if "_bleg" in o.name: _square(c, o, sd, kz[sd], half)
     A["knees"] = True; c.rest = {b.name: b.matrix_local.copy() for b in ad.bones}; bpy.context.view_layer.update(); return c
 def plant(c, s, w=1.):
     """1 = the foot stays where ik_foot is and the knee finds its own angle, 0 = the leg is free"""

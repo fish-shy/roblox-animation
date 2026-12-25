@@ -60,7 +60,7 @@ python -I $S/frame_check.py <frames folder or video.mp4>
 ## The code
 `scripts/motion.py` (run it alone for a self-test): `keys` curves, `act` three-beat action, `hit` wobble, `hitstop`, `pop`, `idle`, `blinking`, `walk` (driven by distance: feet cannot slide), `mouth_open` / `word_at` from recorded words, `cam` (move + drift + shake + focus), `in_frame`.
 `scripts/hinge_render.py` + `scripts/hinge_sheet.py`: draw the skeleton, hinges and turn angles over any list of poses. Use it to check a pose or to show the user how a move works.
-`scripts/knees.py`: `add` (knees for Boom and Dad, nothing saved over), `ankles` (Wren), `plant`, `free`, `rest_on_floor`, `bend`.
+`scripts/knees.py`: `add` (knees for Boom and Dad and rectangular legs, nothing saved over), `straight` (only the legs), `ankles` (Wren), `plant`, `free`, `rest_on_floor`, `bend`.
 `scripts/interact.py`: `reach`, `strike`, `press`, `meet`, `follow`, `two_hands`, `toss`, `blend`, `look_at`, `Steps` (feet that step, never slide), `fit` (how far apart to stand), `contact`, `seen_gap` (the gap a viewer sees between two hands). Read `references/interacting.md` first.
 `scripts/hair.py`: girls' hair is **stiff, no hair physics**: `Tails` (pigtails, ribbons) and `Down` (long hair worn down) keep their shape, follow the head and only give way so nothing goes through. `freeze` (done by `body.add`) stops wind and sway. `physics=True` only when the user asks for moving hair.
 `scripts/body.py`: `add` (bendy back, shoulders, wrists, toes), `curl`, `shoulder`, `wrist`, `flat`, `roll`, `squash`, `Loose` (coats, boys' short hair, free hands), `light` (fast posing). `motion.go` = a whole running body. `interact.hold` / `points_at` = guns, torches, swords.
@@ -94,6 +94,7 @@ The originals under `C:\Users\ASUS\RobloxShorts` (copy from them, never change t
 - Shots zoomed in too far; wavy "uwu" worried mouths (use a real frown); half-shut sad eyes that look bored; curled claw hands.
 - A gun or tool that points the wrong way while running (it was stuck to the hand).
 - Hair physics on girls: hair that swings, trails, bounces or blows about "like crazy". It is stiff and moves only with the head. (The two demo videos still have the old swing. Do not copy it.)
+- Cone legs ("Dont like this cone"): trousers that get wider toward the shoes. Legs are rectangular blocks, the same width from hip to ankle. `knees.add(c)` does it; without knees call `knees.straight(c)`. Always when the long coat is swapped for a short jacket or uniform.
 - Stiff monsters. Read `blender-creature-animation` too for any creature.
 - 720p finals. Finals are 1080p.
 

@@ -59,6 +59,7 @@ Eyes move first, the head 2-4 frames later, then the chest, then the arm. A list
 - Solve contact at the moment it happens: pose both, measure the gap between the two grips, move one body by that gap (`join` in kit16.py). Keep it solved for every frame of the hold.
 - Fingers or blocks touch the surface: no gap wider than 1 cm, no more than 2 cm inside.
 - Raised arms swing outward past the head. Hanging hands stay outside skirts and coats.
+- Legs are rectangular blocks, never cones. `knees.add(c)` straightens them, and with a short jacket the knee gets a square corner when it bends. For someone who mostly sits: `knees.add(c, soft=.03)`. Take coat tails and bags out of `c.objs` first. Call it before posing, because it resets the pose.
 - Sitting people sit ON the chair, one each, feet on the floor. Add knees before anyone sits or kneels.
 
 ## Walking

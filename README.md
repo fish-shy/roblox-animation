@@ -67,6 +67,7 @@ A character is never slid or bent as a lump. Claude turns the joints of a skelet
 
 - Force travels outward: hips first, then waist, shoulder, elbow and wrist, each a frame or two later. All at once looks like a robot.
 - Knees bend by themselves when the hips drop, while the feet stay planted.
+- Legs are rectangular blocks, the same width from hip to ankle, with a square knee when the jacket is short.
 - Characters built without knees get them when they are loaded. The original model file is not changed.
 
 Guide: [references/acting.md](references/acting.md) · Code: `scripts/knees.py`
@@ -292,7 +293,8 @@ python -I scripts/frame_check.py video.mp4
 
 | Function | What it does |
 |---|---|
-| `add` | gives a stiff-legged character knees and ankles |
+| `add` | gives a stiff-legged character knees, ankles and rectangular legs |
+| `straight` | only makes the trousers rectangular |
 | `ankles` | makes boots follow the foot, so soles stay flat |
 | `plant`, `free` | foot fixed to the ground, or leg in the air |
 | `rest_on_floor` | stops a body floating or sinking when kneeling, landing or falling |
